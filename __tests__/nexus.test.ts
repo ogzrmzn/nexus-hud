@@ -232,3 +232,24 @@ describe('Yolculuk özeti', () => {
     expect(dayTimeLabel(new Date(2026, 10, 26, 18, 40).getTime(), now)).toBe('26.11 18:40');
   });
 });
+
+describe('İllüzyon anahtar kareleri', () => {
+  const { frameAt, resolveFrame, flowRate, quantizeRate, cosineFrames, cssTransform } = jest.requireActual('@/features/nexus/loopMath');
+  it('kareler arasında doğrusal ara değer, tur sonunda başa döner', () => {
+    const f = [resolveFrame({ r: 0, o: 0 }), resolveFrame({ r: 360, o: 1 })];
+    expect(frameAt(f, 0.25, 'linear').r).toBe(90);
+    expect(frameAt(f, 1.25, 'linear').r).toBe(90);
+    expect(frameAt(f, 0.5, 'in').r).toBe(90); // hızlanan geçiş: 0.5² = 0.25
+  });
+  it('hız akış hızını kesintisiz artırır: dururken 1, 120 km/sa ve üstünde en hızlı', () => {
+    expect(flowRate(0, 6000, 1000)).toBe(1);
+    expect(flowRate(60, 6000, 1000)).toBe(3.5);
+    expect(flowRate(200, 6000, 1000)).toBe(6);
+    expect(quantizeRate(3.46)).toBe(3.5);
+  });
+  it('dönen boylam genişliği cos eğrisiyle; CSS dönüşümü her karede aynı sırada', () => {
+    const c = cosineFrames(4);
+    expect(c.map((k: { sx: number }) => Math.round(k.sx))).toEqual([1, 0, -1, -0, 1]);
+    expect(cssTransform(resolveFrame({ tx: 5, s: 2 }))).toBe('translate(5px, 0px) rotate(0deg) scale(2, 2)');
+  });
+});

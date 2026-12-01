@@ -6,12 +6,14 @@ import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { NexusGpsProvider } from '@/features/nexus/GpsProvider';
 import { NexusProvider } from '@/features/nexus/NexusProvider';
+import { useAppUpdates } from '@/features/nexus/useAppUpdates';
 import { useNexus } from '@/features/nexus/useNexus';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 function Root() {
   const { pal } = useNexus();
+  useAppUpdates();
   useEffect(() => {
     SystemUI.setBackgroundColorAsync(pal.bg).catch(() => {});
   }, [pal.bg]);
