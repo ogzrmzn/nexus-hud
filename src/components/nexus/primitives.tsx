@@ -1,6 +1,6 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import type { ComponentProps, ReactNode } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import { Platform, Pressable, Text, View, type StyleProp, type TextStyle } from 'react-native';
 import { alpha, type GlyphStyle, type NexusPalette } from '@/features/nexus/themes';
 import { NxNumber } from './NxNumber';
 
@@ -38,41 +38,6 @@ export function NxLabel({
 type IconName = ComponentProps<typeof MaterialCommunityIcons>['name'];
 export function NxIcon({ name, size = 18, color }: { name: string; size?: number; color: string }) {
   return <MaterialCommunityIcons name={name as IconName} size={size} color={color} />;
-}
-
-/**
- * Şeffaf dijital katman: ince çerçeve + parlak köşe işaretleri. Gölge/blur yok (performans).
- * chamfer > 0 ise köşeler pahlı görünür (köşe işaretleri çapraz).
- */
-export function Panel({
-  pal,
-  children,
-  style,
-  chamfer = 8,
-  accent,
-  corners = true,
-}: {
-  pal: NexusPalette;
-  children?: ReactNode;
-  style?: StyleProp<ViewStyle>;
-  chamfer?: number;
-  accent?: string;
-  corners?: boolean;
-}) {
-  const a = accent ?? pal.primary;
-  const k = 9;
-  const cs = { position: 'absolute' as const, width: k, height: k, borderColor: a };
-  return (
-    <View style={[{ backgroundColor: pal.glass, borderWidth: StyleSheet.hairlineWidth, borderColor: alpha(a, 0.28), borderRadius: chamfer > 14 ? chamfer : 2 }, style]}>
-      {corners ? (
-        <>
-          <View pointerEvents="none" style={[cs, { left: -1, top: -1, borderLeftWidth: 2, borderTopWidth: 2 }]} />
-          <View pointerEvents="none" style={[cs, { right: -1, bottom: -1, borderRightWidth: 2, borderBottomWidth: 2 }]} />
-        </>
-      ) : null}
-      {children}
-    </View>
-  );
 }
 
 /** Tek veri: etiket + özel rakamlar + birim */
@@ -299,6 +264,27 @@ export function OptionCards<T extends string>({ options, value, onChange, pal }:
           </Pressable>
         );
       })}
+    </View>
+  );
+}
+
+/** Hız sınırı rozeti (trafik levhası biçiminde): uyarı açıkken sürücü sınırı görsün */
+export function LimitSign({ limit, over, size, pal }: { limit: number; over: boolean; size: number; pal: NexusPalette }) {
+  return (
+    <View
+      accessibilityLabel={`Hız uyarısı ${limit}`}
+      style={{
+        width: size,
+        height: size,
+        borderRadius: size / 2,
+        borderWidth: Math.max(2, size * 0.11),
+        borderColor: pal.danger,
+        backgroundColor: over ? pal.danger : 'rgba(0,0,0,0.55)',
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <NxNumber text={String(limit)} height={size * (limit >= 100 ? 0.3 : 0.38)} color={over ? '#FFFFFF' : pal.text} style="mono" weightScale={1.3} />
     </View>
   );
 }

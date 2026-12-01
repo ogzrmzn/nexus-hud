@@ -39,6 +39,10 @@ export interface NexusSettings {
   brightness: number | null;
   /** Hız uyarısı (seçili birimde); 0 = kapalı */
   speedAlert: number;
+  /** Hız uyarısında kısa uyarı sesi */
+  alertSound: boolean;
+  /** Windshield ilk kullanım ipucu gösterildi mi */
+  seenCamTip: boolean;
   /** Animasyon yoğunluğu (pil tasarrufu için "az") */
   motion: Motion;
   /** Açıkça işaretlenen demo verisi (gerçek GPS yerine) */
@@ -65,6 +69,8 @@ export const DEFAULT_NEXUS: NexusSettings = {
   keepAwake: true,
   brightness: 1,
   speedAlert: 0,
+  alertSound: true,
+  seenCamTip: false,
   motion: 'tam',
   demo: false,
   lastView: 'cam',

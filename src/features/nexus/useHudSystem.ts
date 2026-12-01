@@ -11,6 +11,42 @@ const TAG = 'nexus-hud';
  * HUD ekranlarının cihaz ayarları: ekranı açık tutma, parlaklık ve yön kilidi.
  * Ekrandan çıkınca hepsi eski haline döner (uygulamanın geri kalanı dikey).
  */
+type WakeSentinel = { release: () => Promise<void>; released?: boolean };
+type WakeNavigator = { wakeLock?: { request: (t: 'screen') => Promise<WakeSentinel> } };
+
+/**
+ * Web: ekranı açık tut. Tarayıcı, sayfa gizlenince (başka uygulamaya geçiş, bildirim perdesi, ekran
+ * kilidi) kilidi kendiliğinden bırakır ve geri dönünce yeniden ALMAZ; bu yüzden sayfa her görünür
+ * olduğunda kilit yeniden istenir. Aksi hâlde sürüşte ekran kararır.
+ */
+function keepScreenOnWeb(): () => void {
+  const nav = (typeof navigator !== 'undefined' ? navigator : undefined) as WakeNavigator | undefined;
+  if (!nav?.wakeLock || typeof document === 'undefined') return () => {};
+  let sentinel: WakeSentinel | null = null;
+  let alive = true;
+  const acquire = () => {
+    if (!alive || document.visibilityState !== 'visible') return;
+    if (sentinel && !sentinel.released) return;
+    nav
+      .wakeLock!.request('screen')
+      .then((s) => {
+        if (alive) sentinel = s;
+        else s.release().catch(() => {});
+      })
+      .catch(() => {});
+  };
+  acquire();
+  document.addEventListener('visibilitychange', acquire);
+  // Bazı tarayıcılar ilk istekte kullanıcı dokunuşu bekler: ilk dokunuşta yeniden dene
+  document.addEventListener('pointerdown', acquire, { passive: true });
+  return () => {
+    alive = false;
+    document.removeEventListener('visibilitychange', acquire);
+    document.removeEventListener('pointerdown', acquire);
+    sentinel?.release().catch(() => {});
+  };
+}
+
 type WebOrientation = { type?: string; lock?: (o: string) => Promise<void>; unlock?: () => void };
 const webOrientation = (): WebOrientation | undefined =>
   typeof screen !== 'undefined' ? ((screen as unknown as { orientation?: WebOrientation }).orientation ?? undefined) : undefined;
@@ -70,6 +106,7 @@ export async function toggleFullscreen(o: Orientation): Promise<void> {
 export function useHudSystem({ keepAwake, brightness, orientation }: { keepAwake: boolean; brightness?: number | null; orientation: Orientation }) {
   useEffect(() => {
     if (!keepAwake) return;
+    if (Platform.OS === 'web') return keepScreenOnWeb();
     activateKeepAwakeAsync(TAG).catch(() => {});
     return () => {
       deactivateKeepAwake(TAG).catch(() => {});

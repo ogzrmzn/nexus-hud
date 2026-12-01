@@ -1,5 +1,5 @@
-import { router, useIsFocused } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { router, useFocusEffect, useIsFocused } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown, useReducedMotion } from 'react-native-reanimated';
@@ -12,9 +12,10 @@ import { GAUGE_ASPECT, Gauge } from '@/components/nexus/Gauges';
 import { THEME_IDS, type NexusThemeId } from '@/features/nexus/settings';
 import { alpha, paletteFor, THEMES, type NexusPalette } from '@/features/nexus/themes';
 import { useNexus } from '@/features/nexus/useNexus';
+import { dayTimeLabel, distanceText, distUnitLabel, durationShort, toUnit, unitLabel } from '@/features/nexus/format';
+import { loadLastTrip, onLastTripSaved, type TripSummary } from '@/features/nexus/lastTrip';
+import { APP_BUILD } from '@/features/nexus/version';
 
-/** Ekranda görünen sürüm etiketi: telefonda hangi sürümün açıldığını doğrulamak için */
-const APP_BUILD = 'SÜRÜM 20 · 27.11';
 
 /** Başlatma animasyonu uygulama oturumu başına bir kez */
 let booted = false;
@@ -139,6 +140,16 @@ export default function NexusStart() {
     update({ theme: id, lastView: 'kokpit' });
     router.push('/kokpit');
   };
+  // Son yolculuk: ana sayfa her göründüğünde yeniden okunur (sürüşten dönünce güncel)
+  const [lastTrip, setLastTrip] = useState<TripSummary | null>(loadLastTrip);
+  useFocusEffect(
+    useCallback(() => {
+      setLastTrip(loadLastTrip());
+    }, []),
+  );
+  useEffect(() => onLastTripSaved(setLastTrip), []);
+  const resumeName = nx.lastView === 'cam' ? 'WINDSHIELD HUD' : THEMES[nx.theme].name.toUpperCase();
+  const resume = () => router.push(nx.lastView === 'cam' ? '/cam' : '/kokpit');
 
   return (
     <View style={{ flex: 1, backgroundColor: pal.bg }}>
@@ -163,7 +174,7 @@ export default function NexusStart() {
                   NEXUS HUD
                 </NxLabel>
                 <NxLabel color={pal.dim} size={8} spacing={2}>
-                  {`DİJİTAL KOKPİT SİSTEMİ · ${APP_BUILD}`}
+                  DİJİTAL KOKPİT SİSTEMİ
                 </NxLabel>
               </View>
             </View>
@@ -178,6 +189,68 @@ export default function NexusStart() {
               Sürüş arayüzünü seçin
             </NxLabel>
           </Animated.View>
+          {/* Tek dokunuşla son kullanılan temayla başla */}
+          <Animated.View entering={enterReduced ? undefined : FadeInDown.delay(60).duration(450)} style={{ marginBottom: 14, gap: 10 }}>
+            <Pressable
+              onPress={resume}
+              accessibilityRole="button"
+              accessibilityLabel={`Devam et: ${resumeName}`}
+              style={({ pressed }) => ({
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 14,
+                paddingVertical: 16,
+                paddingHorizontal: 18,
+                borderRadius: 10,
+                backgroundColor: pressed ? alpha(pal.primary, 0.32) : alpha(pal.primary, 0.2),
+                borderWidth: 1.5,
+                borderColor: pal.primary,
+              })}
+            >
+              <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: pal.primary, alignItems: 'center', justifyContent: 'center' }}>
+                <NxIcon name="play" size={26} color={pal.bg} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <NxLabel color={pal.primary} size={9} spacing={2}>
+                  DEVAM ET
+                </NxLabel>
+                <NxLabel color={pal.text} size={16} spacing={2.5} weight="800" style={{ textTransform: 'none', marginTop: 2 }} numberOfLines={1}>
+                  {resumeName}
+                </NxLabel>
+              </View>
+              <NxIcon name="chevron-double-right" size={22} color={pal.primary} />
+            </Pressable>
+            {lastTrip ? (
+              <View style={{ padding: 14, borderRadius: 10, borderWidth: 1, borderColor: alpha(pal.primary, 0.25), backgroundColor: pal.glass, gap: 10 }}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <NxLabel color={pal.primary} size={9} spacing={2}>
+                    SON YOLCULUK
+                  </NxLabel>
+                  <NxLabel color={pal.dim} size={9} spacing={1} style={{ textTransform: 'none' }}>
+                    {dayTimeLabel(lastTrip.endedAt)}
+                  </NxLabel>
+                </View>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap', rowGap: 10 }}>
+                  {[
+                    ['MESAFE', distanceText(lastTrip.distanceM, nx.unit), distUnitLabel(nx.unit)],
+                    ['SÜRE', durationShort(lastTrip.durationMs), ''],
+                    ['ORT.', String(Math.round(toUnit(lastTrip.avgKmh, nx.unit))), unitLabel(nx.unit)],
+                    ['MAKS', String(Math.round(toUnit(lastTrip.maxKmh, nx.unit))), unitLabel(nx.unit)],
+                  ].map(([k, v, u]) => (
+                    <View key={k} style={{ minWidth: 70 }}>
+                      <NxLabel color={pal.dim} size={8.5} spacing={1.5}>
+                        {k}
+                      </NxLabel>
+                      <NxLabel color={pal.text} size={15} spacing={0.5} weight="800" style={{ textTransform: 'none', marginTop: 3 }}>
+                        {u ? `${v} ${u.toLowerCase()}` : v}
+                      </NxLabel>
+                    </View>
+                  ))}
+                </View>
+              </View>
+            ) : null}
+          </Animated.View>
+
           {nx.demo ? (
             <NxLabel color={pal.warn} size={9.5} spacing={1.5} style={{ marginBottom: 12 }} numberOfLines={2}>
               ⚠ DEMO VERİSİ AÇIK — göstergeler gerçek hız göstermez
@@ -239,6 +312,9 @@ export default function NexusStart() {
               );
             })}
           </View>
+          <NxLabel color={alpha(pal.dim, 0.8)} size={8} spacing={2} style={{ marginTop: 22, textAlign: 'center' }}>
+            {`NEXUS HUD · ${APP_BUILD}`}
+          </NxLabel>
         </ScrollView>
       ) : null}
       {boot ? <BootSequence pal={hudPal} onDone={done} reduced={enterReduced} /> : null}

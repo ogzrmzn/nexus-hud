@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { NexusGpsProvider } from '@/features/nexus/GpsProvider';
 import { NexusProvider } from '@/features/nexus/NexusProvider';
 import { useNexus } from '@/features/nexus/useNexus';
 
@@ -35,7 +36,9 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <NexusProvider>
-        <Root />
+        <NexusGpsProvider>
+          <Root />
+        </NexusGpsProvider>
       </NexusProvider>
     </SafeAreaProvider>
   );

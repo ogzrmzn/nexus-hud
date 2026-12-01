@@ -9,12 +9,70 @@ import { ACCENTS, alpha, SPEED_COLORS, THEMES, type NexusPalette } from '@/featu
 import { isFullscreen, lockOrientationWeb, toggleFullscreen } from '@/features/nexus/useHudSystem';
 import { hhmm } from '@/features/nexus/sun';
 import { useNexus } from '@/features/nexus/useNexus';
+import { playAlertSound } from '@/features/nexus/useSpeedAlert';
+import { APP_BUILD } from '@/features/nexus/version';
 import { HudButton, NxIcon, NxLabel, NxSwitch, OptionCards, Segmented, Stepper } from './primitives';
 
 const BRIGHT_STEPS = [0.1, 0.25, 0.5, 0.75, 1];
 
-/** Panelin kaldığı kaydırma yeri (uygulama açık kaldıkça hatırlanır; panel kapanıp açılınca oradan devam eder) */
-let lastPanelScroll = 0;
+export type PanelTab = 'surus' | 'gorunum' | 'sistem';
+
+/** Son açık sekme ve her sekmenin kaydırma yeri (uygulama açık kaldıkça hatırlanır) */
+let lastTab: PanelTab = 'surus';
+const lastScroll: Record<PanelTab, number> = { surus: 0, gorunum: 0, sistem: 0 };
+
+const TABS: { id: PanelTab; label: string; icon: string }[] = [
+  { id: 'surus', label: 'SÜRÜŞ', icon: 'steering' },
+  { id: 'gorunum', label: 'GÖRÜNÜM', icon: 'palette-outline' },
+  { id: 'sistem', label: 'SİSTEM', icon: 'cog-outline' },
+];
+
+/** Panel ve Ayarlar sayfası için sekme çubuğu */
+export function PanelTabs({ tab, onChange, pal }: { tab: PanelTab; onChange: (t: PanelTab) => void; pal: NexusPalette }) {
+  return (
+    <View style={{ flexDirection: 'row', gap: 6 }}>
+      {TABS.map((t) => {
+        const on = t.id === tab;
+        return (
+          <Pressable
+            key={t.id}
+            onPress={() => onChange(t.id)}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: on }}
+            accessibilityLabel={t.label}
+            style={{
+              flex: 1,
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 6,
+              paddingVertical: 10,
+              borderRadius: 6,
+              borderWidth: 1,
+              borderColor: on ? pal.primary : alpha(pal.primary, 0.2),
+              backgroundColor: on ? alpha(pal.primary, 0.2) : pal.glass,
+            }}
+          >
+            <NxIcon name={t.icon} size={15} color={on ? pal.primary : pal.dim} />
+            <NxLabel color={on ? pal.primary : pal.text} size={9.5} spacing={1.2}>
+              {t.label}
+            </NxLabel>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+/** Sekme durumunu (ve uygulama açık kaldıkça son sekmeyi) tutar */
+export function usePanelTab(): [PanelTab, (t: PanelTab) => void] {
+  const [tab, setTab] = useState<PanelTab>(lastTab);
+  const set = (t: PanelTab) => {
+    lastTab = t;
+    setTab(t);
+  };
+  return [tab, set];
+}
 
 const WIDGETS: [WidgetKey, string][] = [
   ['clock', 'Saat'],
@@ -74,19 +132,8 @@ function SwitchRow({ label, hint, value, onChange, pal }: { label: string; hint?
  * Tüm ayarlar tek yerde: sağdan açılan panel ve Ayarlar sayfası aynı içeriği kullanır.
  * mode: hangi HUD ekranından açıldığı (tema seçimi o ekrana geçiş yapar); yoksa Ayarlar sayfası.
  */
-export function ControlContent({ mode, onNavigate }: { mode?: 'cam' | 'kokpit'; onNavigate?: () => void }) {
-  const { nx, upal: pal, light, sun, update } = useNexus();
-  const now = light >= 0.999 ? 'şu an gündüz' : light <= 0.001 ? 'şu an gece' : 'şu an geçişte';
-  const lightHint =
-    nx.dayNight === 'gunduz'
-      ? 'Parlak, yüksek kontrastlı renkler; gündüz güneşinde okunaklı.'
-      : nx.dayNight === 'gece'
-        ? 'Koyu zemin, canlı ama göz almayan renkler; parlaklık hafifçe kısılır.'
-        : sun?.polar
-          ? `Konumunuzda güneş bugün ${sun.polar === 'day' ? 'batmıyor' : 'doğmuyor'} · ${now}.`
-          : sun
-            ? `Gün doğumu ${hhmm(sun.sunrise)} · gün batımı ${hhmm(sun.sunset)} (konumunuza göre, internetsiz hesaplanır). Geçişte renkler ve parlaklık yavaşça değişir · ${now}.`
-            : `Konum henüz bilinmiyor; bir sürüş ekranında GPS bağlanınca güneş saatleri hesaplanır. Şimdilik 07:00 / 19:00 · ${now}.`;
+export function ControlContent({ mode, tab, onNavigate }: { mode?: 'cam' | 'kokpit'; tab: PanelTab; onNavigate?: () => void }) {
+  const { nx, upal: pal, update } = useNexus();
   const web = Platform.OS === 'web';
   const alertTxt = nx.speedAlert === 0 ? 'KAPALI' : `${nx.speedAlert} ${unitLabel(nx.unit)}`;
   const bIdx = nx.brightness == null ? -1 : BRIGHT_STEPS.findIndex((v) => Math.abs(v - nx.brightness!) < 0.01);
@@ -135,6 +182,9 @@ export function ControlContent({ mode, onNavigate }: { mode?: 'cam' | 'kokpit'; 
       />
     </View>
   );
+
+  if (tab === 'gorunum') return <AppearanceSection />;
+  if (tab === 'sistem') return <SystemSection />;
 
   return (
     <>
@@ -238,7 +288,7 @@ export function ControlContent({ mode, onNavigate }: { mode?: 'cam' | 'kokpit'; 
             }) : null}
       </Section>
 
-      <Section title="HIZ UYARISI" hint="Bu hızı geçince rakamlar kırmızı olur ve telefon bir kez titrer." pal={pal}>
+      <Section title="HIZ UYARISI" hint="Bu hızı geçince rakamlar kırmızı olur, ekranda sınır rozeti yanar ve telefon titrer." pal={pal}>
         <Stepper
           pal={pal}
           value={alertTxt}
@@ -246,6 +296,16 @@ export function ControlContent({ mode, onNavigate }: { mode?: 'cam' | 'kokpit'; 
           plusDisabled={nx.speedAlert >= ALERT_MAX}
           onMinus={() => update({ speedAlert: Math.max(0, nx.speedAlert - ALERT_STEP) })}
           onPlus={() => update({ speedAlert: Math.min(ALERT_MAX, nx.speedAlert + ALERT_STEP) })}
+        />
+        <SwitchRow
+          label="Sesli uyarı"
+          hint="Sınır aşıldığı anda kısa bir ses çalar (müzik kısa süre kısılır)"
+          pal={pal}
+          value={nx.alertSound}
+          onChange={(v) => {
+            update({ alertSound: v });
+            if (v) playAlertSound();
+          }}
         />
       </Section>
 
@@ -268,6 +328,26 @@ export function ControlContent({ mode, onNavigate }: { mode?: 'cam' | 'kokpit'; 
         />
       </Section>
 
+    </>
+  );
+}
+
+/** GÖRÜNÜM sekmesi: ışık, renkler, gösterge boyutu, bilgiler, birim */
+function AppearanceSection() {
+  const { nx, upal: pal, light, sun, update } = useNexus();
+  const now = light >= 0.999 ? 'şu an gündüz' : light <= 0.001 ? 'şu an gece' : 'şu an geçişte';
+  const lightHint =
+    nx.dayNight === 'gunduz'
+      ? 'Parlak, yüksek kontrastlı renkler; gündüz güneşinde okunaklı.'
+      : nx.dayNight === 'gece'
+        ? 'Koyu zemin, canlı ama göz almayan renkler; parlaklık hafifçe kısılır.'
+        : sun?.polar
+          ? `Konumunuzda güneş bugün ${sun.polar === 'day' ? 'batmıyor' : 'doğmuyor'} · ${now}.`
+          : sun
+            ? `Gün doğumu ${hhmm(sun.sunrise)} · gün batımı ${hhmm(sun.sunset)} (konumunuza göre, internetsiz hesaplanır). Geçişte renkler ve parlaklık yavaşça değişir · ${now}.`
+            : `Konum henüz bilinmiyor; bir sürüş ekranında GPS bağlanınca güneş saatleri hesaplanır. Şimdilik 07:00 / 19:00 · ${now}.`;
+  return (
+    <>
       <Section title="IŞIK" hint={lightHint} pal={pal}>
         <OptionCards<DayNight>
           pal={pal}
@@ -383,6 +463,16 @@ export function ControlContent({ mode, onNavigate }: { mode?: 'cam' | 'kokpit'; 
         ))}
       </Section>
 
+    </>
+  );
+}
+
+/** SİSTEM sekmesi: ekran, demo, yardım, hakkında, varsayılanlar */
+function SystemSection() {
+  const { nx, upal: pal, update } = useNexus();
+  const web = Platform.OS === 'web';
+  return (
+    <>
       <Section title="DİĞER" pal={pal}>
         <SwitchRow label="Ekran açık kalsın" hint="HUD ekranındayken ekran kararmaz" pal={pal} value={nx.keepAwake} onChange={(v) => update({ keepAwake: v })} />
         <SwitchRow
@@ -397,6 +487,31 @@ export function ControlContent({ mode, onNavigate }: { mode?: 'cam' | 'kokpit'; 
       <View style={{ marginTop: 24, alignItems: 'flex-start' }}>
         <HudButton icon="backup-restore" label="VARSAYILANLARA DÖN" pal={pal} onPress={() => update({ ...DEFAULT_NEXUS, lastView: nx.lastView })} />
       </View>
+
+      <Section title="YARDIM" pal={pal}>
+        {[
+          ['speedometer', 'Hız telefonun GPS\'inden ölçülür. Tünelde ya da kapalı alanda "--" görünür; sinyal gelince kendiliğinden döner.'],
+          ['car-windshield-outline', 'Cama yansıtma: telefonu ön camın altına yatırın. Yazı ters okunuyorsa Sürüş sekmesinden Cama yansıt\'ta diğer kenarı seçin.'],
+          ['gesture-tap', 'Sürüş ekranındaki PANEL düğmesi bu ayarları açar; değişiklikler arkada anında görünür.'],
+          ['battery-heart-outline', 'Pil için: Animasyon kapalı ve Işık "Gece" en az enerjiyi harcar.'],
+        ].map(([icon, text]) => (
+          <View key={icon} style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
+            <NxIcon name={icon} size={16} color={pal.primary} />
+            <NxLabel color={pal.text} size={10} spacing={0.3} numberOfLines={4} style={{ flex: 1, textTransform: 'none', lineHeight: 15 }}>
+              {text}
+            </NxLabel>
+          </View>
+        ))}
+      </Section>
+
+      <Section title="HAKKINDA" pal={pal}>
+        <NxLabel color={pal.text} size={11} spacing={1.5} weight="800">
+          {`NEXUS HUD · ${APP_BUILD}`}
+        </NxLabel>
+        <NxLabel color={pal.dim} size={9.5} spacing={0.3} numberOfLines={5} style={{ textTransform: 'none', lineHeight: 14 }}>
+          {`${web ? 'Web uygulaması' : 'Telefon uygulaması'}. Hız ve yolculuk verileri yalnızca bu cihazda tutulur, hiçbir sunucuya gönderilmez. Hava durumu açıksa yaklaşık konum (≈1 km) Open-Meteo'ya gönderilir.`}
+        </NxLabel>
+      </Section>
     </>
   );
 }
@@ -413,6 +528,7 @@ export function HudDrawer({ mode, open, onClose }: { mode: 'cam' | 'kokpit'; ope
   const [fs, setFs] = useState(isFullscreen());
   const scrollRef = useRef<ScrollViewInstance>(null);
   const restored = useRef(false);
+  const [tab, setTab] = usePanelTab();
 
   useEffect(() => {
     if (open) {
@@ -470,22 +586,33 @@ export function HudDrawer({ mode, open, onClose }: { mode: 'cam' | 'kokpit'; ope
           ) : null}
           <HudButton icon="close" pal={pal} size={40} onPress={onClose} label={undefined} />
         </View>
+        <View style={{ paddingHorizontal: 16, paddingBottom: 4 }}>
+          <PanelTabs
+            tab={tab}
+            pal={pal}
+            onChange={(t) => {
+              restored.current = false;
+              setTab(t);
+            }}
+          />
+        </View>
         <ScrollView
+          key={tab}
           ref={scrollRef}
           contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: insets.bottom + 28 }}
           scrollEventThrottle={32}
           onScroll={(e) => {
-            lastPanelScroll = e.nativeEvent.contentOffset.y;
+            lastScroll[tab] = e.nativeEvent.contentOffset.y;
           }}
           onContentSizeChange={() => {
-            // İlk çizimde kaldığı yere dön (bir kez)
-            if (!restored.current && lastPanelScroll > 0) {
+            // İlk çizimde bu sekmede kalınan yere dön (bir kez)
+            if (!restored.current && lastScroll[tab] > 0) {
               restored.current = true;
-              scrollRef.current?.scrollTo({ y: lastPanelScroll, animated: false });
+              scrollRef.current?.scrollTo({ y: lastScroll[tab], animated: false });
             }
           }}
         >
-          <ControlContent mode={mode} onNavigate={onClose} />
+          <ControlContent mode={mode} tab={tab} onNavigate={onClose} />
         </ScrollView>
       </Animated.View>
     </View>

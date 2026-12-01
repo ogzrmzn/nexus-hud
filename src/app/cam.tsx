@@ -1,19 +1,20 @@
-import * as Haptics from 'expo-haptics';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { Platform, useWindowDimensions, View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { measureNx, NxNumber } from '@/components/nexus/NxNumber';
 import { DimOverlay, HudDrawer } from '@/components/nexus/HudDrawer';
 import { HudHeader } from '@/components/nexus/HudHeader';
 import { LiveElapsed } from '@/components/nexus/Live';
-import { HudButton, NxLabel } from '@/components/nexus/primitives';
+import { HudButton, LimitSign, NxIcon, NxLabel } from '@/components/nexus/primitives';
 import { distanceText, distUnitLabel, gaugeMax, toUnit, unitLabel } from '@/features/nexus/format';
 import { alpha } from '@/features/nexus/themes';
 import { useHudSystem } from '@/features/nexus/useHudSystem';
-import { useNexus, useRememberPosition } from '@/features/nexus/useNexus';
-import { STATUS_TEXT, useNexusGps } from '@/features/nexus/useNexusGps';
+import { useNexus } from '@/features/nexus/useNexus';
+import { useDriveGps } from '@/features/nexus/GpsProvider';
+import { STATUS_TEXT } from '@/features/nexus/useNexusGps';
+import { useSpeedAlert } from '@/features/nexus/useSpeedAlert';
 
 
 /**
@@ -22,13 +23,12 @@ import { STATUS_TEXT, useNexusGps } from '@/features/nexus/useNexusGps';
  * tek büyük hız. Glow, sürekli animasyon ve küçük yazı yok: camda çift görüntü yapar ve göz yorar.
  */
 export default function Windshield() {
-  const { nx, wpal: pal, brightness } = useNexus();
+  const { nx, wpal: pal, upal, brightness, update } = useNexus();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
-  const gps = useNexusGps({ demo: nx.demo, compass: false });
+  const gps = useDriveGps(false);
   const [drawer, setDrawer] = useState(false);
   useHudSystem({ keepAwake: nx.keepAwake, brightness, orientation: nx.camOrientation });
-  useRememberPosition(nx.demo ? null : gps.trip.last);
 
   const speed = gps.speedKmh == null ? null : Math.round(toUnit(gps.speedKmh, nx.unit));
   const over = nx.speedAlert > 0 && speed != null && speed > nx.speedAlert;
@@ -37,13 +37,13 @@ export default function Windshield() {
   const showDist = nx.widgets.distance;
   const showTime = nx.widgets.tripTime;
 
-  // Hız uyarısı: 3 kez yanıp söner + tek titreşim, sınırın üstünde kırmızı kalır
+  // Hız uyarısı: 3 kez yanıp söner, ses + titreşim (useSpeedAlert); sınırın üstünde kırmızı kalır
   const flash = useSharedValue(1);
   useEffect(() => {
     if (!over) return;
     flash.value = withRepeat(withSequence(withTiming(0.25, { duration: 220 }), withTiming(1, { duration: 220 })), 3, false);
-    if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
   }, [over, flash]);
+  useSpeedAlert(over, nx.alertSound);
   const flashStyle = useAnimatedStyle(() => ({ opacity: flash.value }));
 
   // Merkez hız çubuğu: ortadan iki yana dolar (ayna görüntüde de simetrik)
@@ -105,11 +105,15 @@ export default function Windshield() {
           transform: flip,
         }}
       >
-        {nx.demo ? (
-          <View style={{ alignItems: 'center' }}>
-            <NxLabel color={pal.warn} size={auxH * 0.7} spacing={4} weight="800">
-              DEMO
-            </NxLabel>
+        {nx.demo || nx.speedAlert > 0 ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: auxH * 1.6 }}>
+            {nx.speedAlert > 0 ? <LimitSign limit={nx.speedAlert} over={over} size={auxH * 1.6} pal={pal} /> : <View />}
+            {nx.demo ? (
+              <NxLabel color={pal.warn} size={auxH * 0.7} spacing={4} weight="800">
+                DEMO
+              </NxLabel>
+            ) : null}
+            <View style={{ width: auxH * 1.6 }} />
           </View>
         ) : null}
 
@@ -142,6 +146,22 @@ export default function Windshield() {
         ) : null}
       </View>
       <DimOverlay brightness={brightness} />
+      {!nx.seenCamTip && !drawer ? (
+        <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.72)', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
+          <View style={{ maxWidth: 460, backgroundColor: upal.bg, borderWidth: 1, borderColor: upal.primary, borderRadius: 10, padding: 20, gap: 12 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <NxIcon name="car-windshield-outline" size={24} color={upal.primary} />
+              <NxLabel color={upal.text} size={14} spacing={2.5} weight="800">
+                CAMA YANSITMA
+              </NxLabel>
+            </View>
+            <NxLabel color={upal.text} size={11} spacing={0.4} numberOfLines={6} style={{ textTransform: 'none', lineHeight: 17 }}>
+              {'1. Telefonu ekranı yukarı bakacak şekilde gösterge paneline, ön camın altına yatırın.\n2. Gece ya da gölgede yansıma en net görünür.\n3. Camdaki yazı ters okunuyorsa PANEL → Cama yansıt bölümünden diğer kenarı seçin.'}
+            </NxLabel>
+            <HudButton icon="check" label="ANLADIM" pal={upal} active onPress={() => update({ seenCamTip: true })} />
+          </View>
+        </View>
+      ) : null}
       <HudDrawer mode="cam" open={drawer} onClose={() => setDrawer(false)} />
     </View>
   );

@@ -1,84 +1,98 @@
-# NEXUS HUD — Tasarım Kararı
+# NEXUS HUD — Tasarım ve Mimari
 
-Bu belge, prototip geliştirilmeden önce yapılan konsept tartışmasını ve seçilen tasarım dilini özetler.
-Tartışmaya iki bağımsız görüş katıldı: ana ekip ve dışarıdan gözden geçiren ikinci bir yapay zekâ ajanı
-(otomotiv HMI / bilim kurgu arayüz tasarımcısı rolünde).
+Bu belge ürünün bugünkü hâlini (SÜRÜM 21) ve bu hâle getiren kararları özetler. İlk bölüm, prototipten
+önce yapılan konsept tartışmasıdır; sonraki bölümler kullanıcı geri bildirimleriyle şekillenen güncel ürünü anlatır.
 
-## 1. Konseptler
+## 1. Başlangıçtaki konsept tartışması (özet)
+
+Üç konsept 7 ölçütle puanlandı; tartışmaya bağımsız bir yapay zekâ ajanı da eleştirmen olarak katıldı.
 
 | | A — Orbital Lattice | B — Vector Blade | C — Monolith Prism |
 |---|---|---|---|
-| Fikir | Eş merkezli segmentli halkalar, dönen pusula çerçevesi, dört köşede veri kapsülü | Soldan sağa süpürülen yatay hız bıçağı, pahlı köşeler, yan veri rayı (uçak "tape" göstergeleri) | Altıgen prizma çerçeve, hızla yanan 60 ışık parçası, üstte savaş uçağı tipi yön şeridi, altta cam karolar |
-| Savunan | Bilim kurgu arayüz tasarımcısı | Otomotiv HMI mühendisi | UX + görsel tasarım |
+| Fikir | Eş merkezli segmentli halkalar | Yatay hız bıçağı, yan veri rayı | Altıgen prizma, ışık parçaları, yön şeridi |
+| Sonuç | Elendi: bilindik, pahalı, camda kaybolur | Okunaklı ve ucuz | Karakterli ama ağır |
 
-## 2. Puanlama (1–10)
+Seçilen yön **"Prism Blade" (B + C)** oldu: sayı ortada ve sabit, hız bir bıçak/halka ile dolar, cam modu
+ayrı ve sade bir dil kullanır. Bu yön bugün **NEXUS Original** temasıdır.
 
-| Ölçüt | A | B | C |
+## 2. Ürün: tek sayfada 8 tema
+
+Ana sayfa karmaşık bir menü değil; en üstte **Devam et** (son kullanılan tema, tek dokunuş), altında
+**son yolculuk özeti**, ardından tüm temalar canlı önizlemeyle. Karta dokununca o tema açılır.
+
+| Tema | Kategori | Gösterge | İllüzyon |
 |---|---|---|---|
-| Görsel özgünlük | 4 | 7 | 8 |
-| Kullanılabilirlik | 6 | 7 | 7 |
-| Okunabilirlik | 6 | 8 | 7 |
-| Bilim kurgu hissi | 7 | 7 | 9 |
-| Premium görünüm | 6 | 8 | 8 |
-| Mobil performans | 4 | 9 | 6 |
-| Cam yansıtma uygunluğu | 3 | 8 | 5 |
+| Windshield HUD | Cam yansıması | Kalın, tek renk rakam + ortadan iki yana dolan çubuk | Yok (camda çift görüntü ve göz yorgunluğu yapmasın) |
+| NEXUS Original | Dijital kokpit | 24 segmentli prizma bıçak, holografik köprü | Yok (yalnızca hızla dolar) |
+| Hyperdrive | Dijital kokpit | Warp şeritleri, eğik hız bandı, eğik rakam | Kaybolma noktasından size doğru akan ışıklar (hızla hızlanır) |
+| Lightspeed | Dijital kokpit | 300° ışık yayı | Merkezden dışa akan yıldızlar (hızla hızlanır) |
+| Nova Drive | Dijital kokpit | İki yanda ışık parantezi | Aurora dalgaları (sabit, çok yavaş; hız yalnızca genliği büyütür) |
+| Neon Highway | Dijital kokpit | Perspektifli yol, dolan yol kenarları, büyük eğik rakam | Size doğru akan yol çizgileri ve şerit |
+| Quantum | Dijital kokpit | 270° yörünge yayı ve parçacık | Yavaşça dönen holografik yörünge |
+| Holosphere | Dijital kokpit | Sade hologram küre, dolan ekvator halkası | Yavaşça dönen boylamlar |
 
-## 3. Eleştiriler
+- **Tek ana renk:** İlk açılışta tüm temalar uygulamanın elektrik mavisiyle gelir; temalar şekil, akış ve
+  ikincil ışıklarla ayrışır. Panelden *Tema rengi* ve ayrıca yalnızca rakam için *Hız rengi* seçilebilir.
+- **Ortak yerleşim (kokpit):** Hız ortada ve olabildiğince büyük; süre + mesafe solda, ortalama + maksimum
+  hız ve pusula sağda. Sütunlar eşit genişlikte (gösterge hep tam ortada); bilgi kapatılınca sütun kalkar.
+- **Hız sınırı rozeti:** Hız uyarısı açıksa göstergenin köşesinde sınır levhası; aşılınca kırmızıya döner.
 
-- **A** çok görülmüş bir "Iron Man halkası". Yüzlerce çizgi ve sürekli dönen çerçeve pil tüketir.
-  Köşelerdeki veriler gözü merkezden uzaklaştırır. İnce çizgiler camdaki çift yansımada kaybolur.
-  **Elendi.**
-- **B** çevresel görüşte en iyi okunan konsept ve maliyeti en düşük. Bir sorunu var: sayı bıçağın
-  üzerinde kayarsa göz sürekli yer değiştirir. Ayrıca soldan sağa akış ayna görüntüde ters döner.
-  → Sayı sabit kalmalı, cam modunda dolum ortadan iki yana olmalı (simetrik).
-- **C** en karakterli konsept. Ama 60 ayrı animasyonlu parça pil tüketir, altıgen de 3 haneli sayıyı
-  sıkıştırır. Cam karolar (opaklık ve blur) camda görünmez.
-- Ana ekibin kendi ilk fikrine eleştirisi: "Her temada aynı halka, farklı renk" yaklaşımı ilk taslakta
-  vardı ve reddedildi. Temalar geometri, yerleşim ve tipografi bakımından ayrışmalı.
+## 3. Kontrol paneli
 
-## 4. Seçilen konsept: "Prism Blade" (B + C hibriti)
+Sürüş ekranlarında sağ üstteki **PANEL** düğmesi yarı saydam bir panel açar (arkadaki değişiklik anında
+görünür). Ana sayfadaki ⚙ aynı içeriği tam sayfa açar. İçerik üç sekmede:
 
-- Sayı ortada ve sabit duruyor. Altında kavisli, 24 segmentlik prizma bıçak var; bıçak gittikçe
-  kalınlaşıyor ve sona doğru renk turkuazdan mora geçiyor. Segmentler tek tek animasyonla değil,
-  tek bir sürekli süpürme çizgisiyle UI thread'de yumuşatılıyor.
-- Üstte C'deki yön şeridi, yanda B'deki veri rayı var.
-- Cam modu ayrı bir dil kullanıyor: saf siyah zemin, kalın çizgiler, glow yok, mor yok, sürekli animasyon
-  yok. Hız çubuğu ortadan iki yana doluyor, böylece ayna görüntüde de simetrik kalıyor.
+- **Sürüş:** Tema · Animasyon · Cama yansıt · Ekran yönü (seçilen yönde kilitli) · Hız uyarısı + sesli
+  uyarı · Parlaklık
+- **Görünüm:** Işık (Gündüz / Gece / Güneşe göre) · Hız rengi · Tema rengi · Gösterge boyutu ·
+  Gösterilecek bilgiler · Birim
+- **Sistem:** Ekran açık kalsın · Demo verisi · Yardım · Hakkında (sürüm, gizlilik) · Varsayılanlar
 
-## 5. Beş tema: yalnızca renk değil, yapı farkı
+Her sekme kaydırma yerini hatırlar.
 
-| Tema | Gösterge geometrisi | Veri yerleşimi | Rakam karakteri |
-|---|---|---|---|
-| NEXUS Original | Prizma bıçak + holografik üst köprü | Yan ray (yatay ekranda) / 2×2 panel | Prizma (pahlı) |
-| Cyber Core | Hızla saat yönünde dolan sekizgen çekirdek + tarama çizgisi | Terminal ızgarası + daire pusula | Bölünmüş segment |
-| Quantum | 270° yörünge yayı, üzerinde kayan parçacık, hızla hızlanan dönen yörünge | Simetrik iki sütun | İnce çizgi (hairline) |
-| Dark Matter | Çerçeve yok; hızla kalınlaşan ufuk çizgisi, soluk gezegen halkası | Tek satır şerit | Mono |
-| Hyperdrive | Ufka daralan warp şeritleri (hızla akar), eğik hız bandı | Üstte eğik HUD bandı + yön şeridi | Eğik (italic) |
+## 4. Hız ve mesafe: dürüst ve donmayan
 
-## 6. Özel tipografi
+- **Cihaz hızı** (GPS Doppler) varsa doğrudan gösterilir; navigasyon uygulamaları gibi yeni ölçümle
+  anında değişir (sayarak yükselmez).
+- Cihaz hız vermezse hız **son 3–6 saniyelik konum penceresinden** hesaplanır (doğruluk kötüleştikçe
+  pencere uzar). Konum gürültüsü içindeki hareket "duruyor" sayılır; 300 km/sa üstü sıçramalar yok sayılır.
+- **Mesafe**, cihaz hızı varsa hız × süre ile toplanır (odometre gibi); bu yüzden konum doğruluğu
+  kötüleşince donmaz. Aynı ya da eski zaman damgalı ölçümler yok sayılır.
+- Hız yerine `--`: konum yoksa, 10 sn veri gelmezse ya da doğruluk 65 m'den (cihaz hızıyla 150 m'den)
+  kötüyse. Son değer dondurulmaz. Maksimum hız iki ardışık ölçümle doğrulanır. Demo verisi her ekranda
+  açıkça etiketlenir.
 
-Hazır font kullanılmadı. Rakamlar 10×16'lık bir ızgarada köşeleri pahlı vektör yollar olarak çizildi
-(`src/components/nexus/NxNumber.tsx`). Sıfırın içinde çizgi var, böylece aynalandığında da 8'den ayrılıyor.
-Tema varyantları aynı iskeletten üretiliyor: kalınlık, birleşim, segment boşluğu ve eğiklik değişiyor.
+## 5. Performans mimarisi
 
-## 7. Dürüstlük ve güvenlik kuralları
+Donma ve takılmaların kökü, tarayıcıda her şeyin tek iş parçacığında koşmasıydı. Çözüm:
 
-- GPS konumu yoksa, sinyal 6 saniyeden uzun süre gelmezse ya da doğruluk 50 m'den kötüyse hız yerine
-  `--` gösterilir. Son değer dondurulmaz.
-- Maksimum hız iki ardışık ölçümle doğrulanır; tek bir sıçrama kaydı bozmaz.
-- Sayı geçişi yalnızca iki gerçek ölçüm arasını yumuşatır, aradaki değerleri uydurmaz.
-- Demo verisi varsayılan olarak kapalıdır. Açıldığında her ekranda "DEMO" uyarısı görünür.
-- Sürüş sırasında (10 km/sa üstünde) ayarlar, tema ve sıfırlama kontrolleri kilitlenir.
+- **İllüzyonlar grafik işlemcide:** Tüm sürekli animasyonlar `LoopLayer` (`src/components/nexus/Loop.tsx`)
+  ile anahtar kare olarak tanımlanır. Web'de Web Animations API ile yalnızca *transform/opacity* oynatılır;
+  tarayıcı bunları grafik işlemcide çizer, JavaScript her karede hiç çalışmaz. Hız değişince animasyon
+  hızı evresi bozulmadan değişir. Telefon uygulamasında aynı kareler Reanimated ile UI iş parçacığında oynar.
+  Ölçüm (4× yavaş işlemci, sürüş): işlemci meşguliyeti %20 → %7–10; animasyonlar 20 fps yerine akıcı.
+- **Tek GPS, tek yolculuk:** `NexusGpsProvider` tüm sürüş ekranlarına tek bağlantı sağlar; Windshield ↔
+  kokpit geçişinde yolculuk sıfırlanmaz. Hiçbir sürüş ekranı açık değilse GPS birkaç saniye sonra kapanır;
+  10 dakikadan uzun aradan sonra yeni yolculuk başlar.
+- **Saniyelik yeniden çizim yok:** Saat ve süre kendi küçük bileşenlerinde güncellenir; ekranın geri
+  kalanı yalnızca GPS verisi gelince yenilenir. Ana sayfa arkada kalınca önizlemeler durur.
 
-## 8. Performans
+## 6. Güvenilirlik
 
-- Animasyonlar Reanimated ile UI thread'de çalışır. Her göstergede en fazla 2–3 animasyonlu özellik var.
-- Sürekli dönen ya da akan katmanlar "Animasyon: Az" seçeneğinde ve sistemde "hareketi azalt"
-  açıksa kapanır.
-- Uygulama arka plana geçince GPS aboneliği bırakılır. Pusula sensörü yalnızca pusula gösteriliyorsa
-  ve GPS bağlıyken açılır, 4 Hz ile sınırlıdır.
-- Hava durumu isteğe bağlıdır; 30 dakikada bir istenir.
+- **Ekran açık kalsın (web):** Tarayıcı, sayfa gizlenince kilidi bırakır; sayfa her görünür olduğunda
+  kilit yeniden alınır (aksi hâlde başka uygulamadan dönünce ekran kararıyordu).
+- **İnternetsiz çalışma (web):** Service worker (`public/sw.js`) uygulamayı önbelleğe alır; tünelde ya da
+  çekmeyen bölgede açılır. Sayfa önce ağdan (güncel sürüm), ağ yoksa kayıtlı kopyadan gelir.
+- **Ekran yönü:** Seçilen yönün o anki tek tarafına kilitlenir (virajda 180° dönmez).
 
-## 9. Ekran görüntüleri
+## 7. Cam modu kuralları
 
-`docs/nexus-ekranlar/` klasöründe (web derlemesi, simüle GPS hareketi; demo modu kapalı).
+Saf siyah zemin; gündüz beyaz rakam ve parlak turkuaz, gece aynı beyaz rakam (parlaklık kısılır, renk
+griye dönmez). Kalın çizgiler, glow yok, sürekli animasyon yok. Hız çubuğu ortadan iki yana dolar
+(ayna görüntüde simetrik). İlk kullanımda kısa bir yansıtma ipucu gösterilir.
+
+## 8. Tipografi
+
+Rakamlar 10×16'lık ızgarada çizilmiş, köşeleri pahlı vektör yollardır (`NxNumber.tsx`); sıfırın içinde
+çizgi vardır, aynalandığında da 8'den ayrılır. Temalar aynı iskeletten farklı karakter üretir (prizma,
+segment, ince, mono, eğik).

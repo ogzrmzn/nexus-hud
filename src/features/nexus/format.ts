@@ -7,10 +7,6 @@ export function toUnit(kmh: number, unit: SpeedUnit): number {
   return unit === 'mph' ? kmh / KMH_PER_MPH : kmh;
 }
 
-/** Seçili birim → km/sa */
-export function fromUnit(v: number, unit: SpeedUnit): number {
-  return unit === 'mph' ? v * KMH_PER_MPH : v;
-}
 
 export const unitLabel = (unit: SpeedUnit) => (unit === 'mph' ? 'MPH' : 'KM/H');
 export const distUnitLabel = (unit: SpeedUnit) => (unit === 'mph' ? 'MI' : 'KM');
@@ -61,4 +57,25 @@ export function signalBars(accuracy: number | null): number {
   if (accuracy <= 30) return 2;
   if (accuracy <= 50) return 1;
   return 0;
+}
+
+/** Kısa süre: "18 dk" / "1 sa 05 dk" (yolculuk özeti için) */
+export function durationShort(ms: number): string {
+  if (ms < 60000) return `${Math.max(0, Math.round(ms / 1000))} sn`;
+  const totalMin = Math.max(0, Math.round(ms / 60000));
+  const h = Math.floor(totalMin / 60);
+  const m = totalMin % 60;
+  return h > 0 ? `${h} sa ${String(m).padStart(2, '0')} dk` : `${m} dk`;
+}
+
+/** "Bugün 14:32" / "Dün 09:10" / "26.11 18:40" */
+export function dayTimeLabel(ts: number, now = Date.now()): string {
+  const d = new Date(ts);
+  const n = new Date(now);
+  const day = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const diff = Math.round((day(n) - day(d)) / 86400000);
+  const t = clockText(d);
+  if (diff === 0) return `Bugün ${t}`;
+  if (diff === 1) return `Dün ${t}`;
+  return `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')} ${t}`;
 }

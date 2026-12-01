@@ -1,15 +1,9 @@
-import { addPoint, avgKmh, compassLabel, distanceM, durationLabel, newTrip } from '@/features/nexus/trip';
+import { headingLabel } from '@/features/nexus/format';
+import { addPoint, avgKmh, distanceM, newTrip } from '@/features/nexus/trip';
 
 describe('HUD hesapları', () => {
   it('mesafe (yaklaşık 111 m / 0.001 enlem)', () => {
     expect(Math.round(distanceM({ lat: 41, lon: 29 }, { lat: 41.001, lon: 29 }))).toBe(111);
-  });
-  it('pusula harfleri', () => {
-    expect(compassLabel(0)).toBe('K');
-    expect(compassLabel(90)).toBe('D');
-    expect(compassLabel(225)).toBe('GB');
-    expect(compassLabel(359)).toBe('K');
-    expect(compassLabel(null)).toBe('—');
   });
   it('cihaz hız vermezse noktalar arasından hesaplar, mesafe ve maks hız birikir', () => {
     let t = newTrip(0);
@@ -18,7 +12,7 @@ describe('HUD hesapları', () => {
     expect(Math.round(t.speedKmh)).toBe(100);
     expect(Math.round(t.distanceM)).toBe(278);
     expect(Math.round(avgKmh(t))).toBe(100);
-    expect(compassLabel(t.heading)).toBe('K');
+    expect(headingLabel(t.heading)).toBe('N');
   });
   it('durunca hız 0, mesafe artmaz; kötü konum yok sayılır', () => {
     let t = newTrip(0);
@@ -28,10 +22,6 @@ describe('HUD hesapları', () => {
     expect(t.distanceM).toBe(0);
     t = addPoint(t, { lat: 41.01, lon: 29, time: 2000, speed: 20, heading: 0, accuracy: 200 });
     expect(t.distanceM).toBe(0);
-  });
-  it('süre etiketi', () => {
-    expect(durationLabel(5 * 60000)).toBe('5 dk');
-    expect(durationLabel(65 * 60000)).toBe('1:05');
   });
 });
 

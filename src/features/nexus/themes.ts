@@ -15,8 +15,6 @@ export type GaugeKind =
   | 'sphere' // Holosphere: dönen tel kafes hologram küre, tarama bandı, dolan ekvator halkası
   | 'road'; // Neon Highway: perspektifli yol ızgarası, akan şerit çizgileri
 
-/** Kokpit veri yerleşimi */
-export type DataLayout = 'rail' | 'grid' | 'columns' | 'strip' | 'band';
 
 /** Rakam karakteri (özel çizim fontun varyantları) */
 export type GlyphStyle = 'prism' | 'segment' | 'hairline' | 'mono' | 'italic';
@@ -45,10 +43,7 @@ export interface NexusTheme {
   name: string;
   tagline: string;
   gauge: GaugeKind;
-  layout: DataLayout;
   glyph: GlyphStyle;
-  /** Panel köşe kesimi (px, tasarım biriminde) */
-  chamfer: number;
   night: NexusPalette;
   day: NexusPalette;
 }
@@ -67,9 +62,7 @@ export const THEMES: Record<NexusThemeId, NexusTheme> = {
     name: 'NEXUS Original',
     tagline: 'Prizma bıçak · holografik köprü · dengeli ve sade',
     gauge: 'blade',
-    layout: 'rail',
     glyph: 'prism',
-    chamfer: 10,
     night: { ...base, bg: '#020409', text: '#E8FBFF', primary: APP_PRIMARY.night, secondary: '#19F5D0', holo: '#9B6BFF', dim: '#4A6478', glass: 'rgba(34,211,255,0.06)' },
     day: { ...base, bg: '#050A12', text: '#FFFFFF', primary: APP_PRIMARY.day, secondary: '#3DFFE0', holo: '#B795FF', dim: '#7E98AC', glass: 'rgba(79,227,255,0.10)' },
   },
@@ -78,9 +71,7 @@ export const THEMES: Record<NexusThemeId, NexusTheme> = {
     name: 'Quantum',
     tagline: 'Yörünge yayı · üzerinde kayan parçacık · ince rakam',
     gauge: 'orbit',
-    layout: 'columns',
     glyph: 'hairline',
-    chamfer: 22,
     night: { ...base, bg: '#04030B', text: '#F1EDFF', primary: APP_PRIMARY.night, secondary: '#7DF9FF', holo: '#B07CFF', dim: '#544C7A', glass: 'rgba(176,124,255,0.07)' },
     day: { ...base, bg: '#0A0818', text: '#FFFFFF', primary: APP_PRIMARY.day, secondary: '#9BFBFF', holo: '#C9A3FF', dim: '#8A82B4', glass: 'rgba(176,124,255,0.12)' },
   },
@@ -89,9 +80,7 @@ export const THEMES: Record<NexusThemeId, NexusTheme> = {
     name: 'Hyperdrive',
     tagline: 'Warp şeritleri · eğik rakam · eğik hız bandı',
     gauge: 'warp',
-    layout: 'band',
     glyph: 'italic',
-    chamfer: 16,
     night: { ...base, bg: '#03020A', text: '#FFFFFF', primary: APP_PRIMARY.night, secondary: '#FFFFFF', holo: '#C054FF', dim: '#4B3F6E', glass: 'rgba(192,84,255,0.08)' },
     day: { ...base, bg: '#08061A', text: '#FFFFFF', primary: APP_PRIMARY.day, secondary: '#FFFFFF', holo: '#D485FF', dim: '#8379A8', glass: 'rgba(192,84,255,0.13)' },
   },
@@ -100,9 +89,7 @@ export const THEMES: Record<NexusThemeId, NexusTheme> = {
     name: 'Lightspeed',
     tagline: 'Yıldız akışı · hızla açılan ışık yayı',
     gauge: 'streak',
-    layout: 'grid',
     glyph: 'mono',
-    chamfer: 6,
     night: { ...base, bg: '#02040C', text: '#F2FAFF', primary: APP_PRIMARY.night, secondary: '#FFFFFF', holo: '#8A7BFF', dim: '#4A5A78', glass: 'rgba(127,214,255,0.06)' },
     day: { ...base, bg: '#060A18', text: '#FFFFFF', primary: APP_PRIMARY.day, secondary: '#FFFFFF', holo: '#A99DFF', dim: '#8494B4', glass: 'rgba(166,228,255,0.11)' },
   },
@@ -111,9 +98,7 @@ export const THEMES: Record<NexusThemeId, NexusTheme> = {
     name: 'Nova Drive',
     tagline: 'Yavaşça dalgalanan aurora şeritleri · iki yanda ışık parantezi',
     gauge: 'nova',
-    layout: 'rail',
     glyph: 'prism',
-    chamfer: 8,
     night: { ...base, bg: '#03020D', text: '#FFFFFF', primary: APP_PRIMARY.night, secondary: '#7FE8FF', holo: '#FF7AD9', dim: '#4E4472', glass: 'rgba(180,140,255,0.07)' },
     day: { ...base, bg: '#0A071C', text: '#FFFFFF', primary: APP_PRIMARY.day, secondary: '#A6F0FF', holo: '#FF9DE4', dim: '#8C82B4', glass: 'rgba(205,178,255,0.12)' },
   },
@@ -122,9 +107,7 @@ export const THEMES: Record<NexusThemeId, NexusTheme> = {
     name: 'Neon Highway',
     tagline: 'Neon yol ızgarası · akan şeritler · büyük eğik rakam',
     gauge: 'road',
-    layout: 'band',
     glyph: 'italic',
-    chamfer: 12,
     night: { ...base, bg: '#040312', text: '#FFFFFF', primary: APP_PRIMARY.night, secondary: '#4F8BFF', holo: '#C054FF', dim: '#45407A', glass: 'rgba(25,245,208,0.06)' },
     day: { ...base, bg: '#0A0820', text: '#FFFFFF', primary: APP_PRIMARY.day, secondary: '#7FAAFF', holo: '#D485FF', dim: '#837DB8', glass: 'rgba(92,255,226,0.11)' },
   },
@@ -133,9 +116,7 @@ export const THEMES: Record<NexusThemeId, NexusTheme> = {
     name: 'Holosphere',
     tagline: 'Sakin dönen sade hologram küre · dolan ekvator halkası',
     gauge: 'sphere',
-    layout: 'columns',
     glyph: 'prism',
-    chamfer: 10,
     // Uygulamanın ana renkleri: elektrik mavisi + turkuaz, kontrollü mor (diğer temalarla aynı aile)
     night: { ...base, bg: '#020409', text: '#E8FBFF', primary: APP_PRIMARY.night, secondary: '#19F5D0', holo: '#9B6BFF', dim: '#4A6478', glass: 'rgba(34,211,255,0.06)' },
     day: { ...base, bg: '#050A12', text: '#FFFFFF', primary: APP_PRIMARY.day, secondary: '#3DFFE0', holo: '#B795FF', dim: '#7E98AC', glass: 'rgba(79,227,255,0.10)' },

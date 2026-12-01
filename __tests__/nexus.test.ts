@@ -1,4 +1,4 @@
-import { clockDuration, distanceText, fromUnit, headingLabel, signalBars, toUnit, unwrapAngle } from '@/features/nexus/format';
+import { clockDuration, distanceText, headingLabel, signalBars, toUnit, unwrapAngle } from '@/features/nexus/format';
 import { DEFAULT_NEXUS, resolveNexus, THEME_IDS } from '@/features/nexus/settings';
 import { alpha, paletteFor, THEMES, windshieldPalette } from '@/features/nexus/themes';
 import { confirmMax, deriveStatus, demoSpeed, LOST_AFTER_MS } from '@/features/nexus/useNexusGps';
@@ -7,7 +7,6 @@ describe('NEXUS birimler ve biçim', () => {
   it('km/h ↔ mph', () => {
     expect(Math.round(toUnit(100, 'mph'))).toBe(62);
     expect(toUnit(100, 'kmh')).toBe(100);
-    expect(Math.round(fromUnit(62.137, 'mph'))).toBe(100);
   });
   it('mesafe metni', () => {
     expect(distanceText(12345, 'kmh')).toBe('12.3');
@@ -165,14 +164,71 @@ describe('Hız kararlılığı', () => {
     // tek seferlik 1 km'lik konum sıçraması (3600 km/sa) → yok sayılır
     const jump = addPoint(t, { lat: 41 + 6 * 0.00025 + 0.009, lon: 29, time: 7000, speed: null, heading: null, accuracy: 5 });
     expect(Math.round(jump.speedKmh)).toBe(100);
-    // 100 → 140 ölçümü tek adımda tam atlamaz (yumuşatılır)
+    // 100 → 140 ölçümü tek adımda tam atlamaz (pencere + yumuşatma)
     const fast = addPoint(t, { lat: 41 + 6 * 0.00025 + 0.00035, lon: 29, time: 7000, speed: null, heading: null, accuracy: 5 });
-    expect(fast.speedKmh).toBeGreaterThan(110);
+    expect(fast.speedKmh).toBeGreaterThan(103);
     expect(fast.speedKmh).toBeLessThan(135);
   });
   it('cihazın kendi ölçtüğü hız olduğu gibi kullanılır', () => {
     let t = newTrip(0);
     t = addPoint(t, { lat: 41, lon: 29, time: 0, speed: 20, heading: null, accuracy: 5 });
     expect(Math.round(t.speedKmh)).toBe(72);
+  });
+});
+
+describe('Hız ve mesafe: donmama', () => {
+  const { addPoint, newTrip } = jest.requireActual('@/features/nexus/trip');
+  it('cihaz hızı varken doğruluk kötüleşse de (80 m) mesafe artmaya devam eder', () => {
+    let t = newTrip(0);
+    for (let i = 0; i <= 5; i++) t = addPoint(t, { lat: 41 + i * 0.0002, lon: 29, time: i * 1000, speed: 20, heading: 0, accuracy: 80 });
+    expect(Math.round(t.speedKmh)).toBe(72);
+    expect(Math.round(t.distanceM)).toBe(100); // 5 sn × 20 m/sn
+    expect(t.movingMs).toBe(5000);
+  });
+  it('aynı ya da daha eski zaman damgalı ölçüm yok sayılır', () => {
+    let t = newTrip(0);
+    t = addPoint(t, { lat: 41, lon: 29, time: 1000, speed: 10, heading: 0, accuracy: 5 });
+    t = addPoint(t, { lat: 41.0001, lon: 29, time: 2000, speed: 10, heading: 0, accuracy: 5 });
+    const before = t;
+    expect(addPoint(t, { lat: 41.0005, lon: 29, time: 2000, speed: 40, heading: 0, accuracy: 5 })).toBe(before);
+    expect(addPoint(t, { lat: 41.0005, lon: 29, time: 1500, speed: 40, heading: 0, accuracy: 5 })).toBe(before);
+  });
+  it('dururken konum titremesi (±6 m, cihaz hızı yok) sahte hız üretmez', () => {
+    let t = newTrip(0);
+    const j = [0, 5, -4, 6, -6, 3, -2, 4, -5, 1, 6, -3];
+    for (let i = 0; i < j.length; i++) t = addPoint(t, { lat: 41 + j[i] / 111320, lon: 29 + j[(i + 3) % j.length] / 84000, time: i * 1000, speed: null, heading: null, accuracy: 25 });
+    expect(t.speedKmh).toBe(0);
+    expect(t.distanceM).toBe(0);
+  });
+  it('cihaz hızı yokken düşük hız (20 km/sa) orta doğrulukta (25 m) ölçülür', () => {
+    let t = newTrip(0);
+    for (let i = 0; i <= 10; i++) t = addPoint(t, { lat: 41 + (i * 5.56) / 111320, lon: 29, time: i * 1000, speed: null, heading: null, accuracy: 25 });
+    expect(Math.round(t.speedKmh)).toBeGreaterThanOrEqual(18);
+    expect(Math.round(t.speedKmh)).toBeLessThanOrEqual(22);
+  });
+});
+
+describe('Yolculuk özeti', () => {
+  const { summarize } = jest.requireActual('@/features/nexus/lastTrip');
+  const { durationShort, dayTimeLabel } = jest.requireActual('@/features/nexus/format');
+  const { addPoint, newTrip } = jest.requireActual('@/features/nexus/trip');
+  it('200 m altı yolculuk özete yazılmaz; üstü yazılır', () => {
+    let t = newTrip(0);
+    for (let i = 0; i <= 3; i++) t = addPoint(t, { lat: 41 + i * 0.00025, lon: 29, time: i * 1000, speed: null, heading: null, accuracy: 5 });
+    expect(summarize(t, 100, 3000, 'kokpit', 'nexus')).toBeNull();
+    for (let i = 4; i <= 12; i++) t = addPoint(t, { lat: 41 + i * 0.00025, lon: 29, time: i * 1000, speed: null, heading: null, accuracy: 5 });
+    const s = summarize(t, 100, 12000, 'kokpit', 'nexus');
+    expect(s.distanceM).toBe(334);
+    expect(s.durationMs).toBe(12000);
+    expect(Math.round(s.avgKmh)).toBe(100);
+  });
+  it('kısa süre ve gün etiketi', () => {
+    expect(durationShort(14000)).toBe('14 sn');
+    expect(durationShort(18 * 60000)).toBe('18 dk');
+    expect(durationShort(65 * 60000)).toBe('1 sa 05 dk');
+    const now = new Date(2026, 11, 1, 18, 0).getTime();
+    expect(dayTimeLabel(new Date(2026, 11, 1, 14, 32).getTime(), now)).toBe('Bugün 14:32');
+    expect(dayTimeLabel(new Date(2026, 10, 30, 9, 10).getTime(), now)).toBe('Dün 09:10');
+    expect(dayTimeLabel(new Date(2026, 10, 26, 18, 40).getTime(), now)).toBe('26.11 18:40');
   });
 });

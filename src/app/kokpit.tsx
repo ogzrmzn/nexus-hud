@@ -1,7 +1,6 @@
-import * as Haptics from 'expo-haptics';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Platform, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
+import { useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
 import Animated, { FadeIn, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Line } from 'react-native-svg';
@@ -10,14 +9,16 @@ import { CompassDial, GpsScan, SignalAlert } from '@/components/nexus/Instrument
 import { DimOverlay, HudDrawer } from '@/components/nexus/HudDrawer';
 import { HudHeader } from '@/components/nexus/HudHeader';
 import { LiveElapsedCell } from '@/components/nexus/Live';
-import { DataCell, HudButton, NxIcon, NxLabel } from '@/components/nexus/primitives';
+import { DataCell, HudButton, LimitSign, NxIcon, NxLabel } from '@/components/nexus/primitives';
 import { avgKmh } from '@/features/nexus/trip';
 import { distanceText, distUnitLabel, gaugeMax, toUnit, unitLabel } from '@/features/nexus/format';
 import { alpha, type NexusPalette } from '@/features/nexus/themes';
 import { useHudSystem } from '@/features/nexus/useHudSystem';
-import { useNexus, useRememberPosition } from '@/features/nexus/useNexus';
-import { STATUS_TEXT, useNexusGps } from '@/features/nexus/useNexusGps';
+import { useNexus } from '@/features/nexus/useNexus';
+import { useDriveGps } from '@/features/nexus/GpsProvider';
+import { STATUS_TEXT } from '@/features/nexus/useNexusGps';
 import { useNexusWeather } from '@/features/nexus/useNexusWeather';
+import { useSpeedAlert } from '@/features/nexus/useSpeedAlert';
 
 const LOCK_KMH = 10;
 
@@ -61,10 +62,9 @@ export default function Cockpit() {
   const reduced = nx.motion === 'az';
   const enterReduced = sysReduced || reduced;
   const w = nx.widgets;
-  const gps = useNexusGps({ demo: nx.demo, compass: w.compass });
+  const gps = useDriveGps(w.compass);
   const weather = useNexusWeather(w.weather, gps.trip.last?.lat ?? null, gps.trip.last?.lon ?? null);
   useHudSystem({ keepAwake: nx.keepAwake, brightness, orientation: nx.cockpitOrientation });
-  useRememberPosition(nx.demo ? null : gps.trip.last);
   const [drawer, setDrawer] = useState(false);
 
   const landscape = width > height;
@@ -75,7 +75,7 @@ export default function Cockpit() {
   const st = STATUS_TEXT[gps.status];
   const fixed = gps.lastFixAt != null;
 
-  // Hız uyarısı: ekran kenarı 3 kez parlar + titreşim
+  // Hız uyarısı: ekran kenarı 3 kez parlar; ses + titreşim (useSpeedAlert)
   const edge = useSharedValue(0);
   useEffect(() => {
     if (!over) {
@@ -83,8 +83,8 @@ export default function Cockpit() {
       return;
     }
     edge.value = withSequence(withRepeat(withSequence(withTiming(1, { duration: 240 }), withTiming(0.2, { duration: 240 })), 3, false), withTiming(0.6, { duration: 200 }));
-    if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
   }, [over, edge]);
+  useSpeedAlert(over, nx.alertSound);
   const edgeStyle = useAnimatedStyle(() => ({ opacity: edge.value }));
 
   const cellSize = Math.max(18, Math.min(34, Math.min(width, height) * 0.058));
@@ -148,17 +148,27 @@ export default function Cockpit() {
       {extra}
     </View>
   );
+  const limitSign =
+    nx.speedAlert > 0 ? (
+      <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0 }}>
+        <LimitSign limit={nx.speedAlert} over={over} size={Math.max(38, Math.min(58, cellSize * 1.9))} pal={pal} />
+      </View>
+    ) : null;
   const body: ReactNode = landscape ? (
     <View style={{ flex: 1, flexDirection: 'row', gap: hasSide ? 12 : 0 }}>
       {hasSide ? col(left, 'flex-start') : null}
       <View style={{ flex: 1 }}>
         <Fit>{gauge}</Fit>
+        {limitSign}
       </View>
       {hasSide ? col(right, 'flex-end', dial(Math.min(96, height * 0.24))) : null}
     </View>
   ) : (
     <View style={{ flex: 1, gap: 14 }}>
-      <Fit>{gauge}</Fit>
+      <View style={{ flex: 1 }}>
+        <Fit>{gauge}</Fit>
+        {limitSign}
+      </View>
       {hasSide ? (
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
           {col(left, 'flex-start')}
@@ -200,14 +210,6 @@ export default function Cockpit() {
         {alert ? <View style={{ marginTop: 8, alignItems: 'center' }}>{alert}</View> : null}
         {/* Cama yansıtma: gösterge ve veriler çevrilir; üst şerit (düğmeler) düz kalır */}
         <View style={{ flex: 1, marginTop: 8, transform: !nx.cockpitMirror ? [] : nx.mirrorAxis === 'ust' ? [{ scaleY: -1 }] : [{ scaleX: -1 }] }}>{body}</View>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 6, gap: 12 }}>
-          <NxLabel color={alpha(pal.dim, 0.9)} size={8} spacing={1.6} style={{ textTransform: 'none' }}>
-            {`// ${theme.name.toUpperCase()}`}
-          </NxLabel>
-          <NxLabel color={alpha(pal.dim, 0.9)} size={8} spacing={1.6}>
-            DIGITAL COCKPIT
-          </NxLabel>
-        </View>
       </Animated.View>
       <DimOverlay brightness={brightness} />
       <HudDrawer mode="kokpit" open={drawer} onClose={() => setDrawer(false)} />

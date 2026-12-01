@@ -61,17 +61,13 @@ export interface NexusGps {
   maxKmh: number;
   accuracy: number | null;
   lastFixAt: number | null;
-  /** Cihazın bildirdiği ham hız (m/s); tanı için */
-  rawSpeed: number | null;
-  /** Ham durum (izin/servis); tanı için */
-  baseStatus: GpsStatus;
   /** Yön (derece); hareket halinde GPS rotası, dururken pusula */
   heading: number | null;
   retry: () => void;
   resetTrip: () => void;
 }
 
-export function useNexusGps({ demo, compass, tickMs = 1000 }: { demo: boolean; compass: boolean; tickMs?: number }): NexusGps {
+export function useNexusGps({ demo, compass, enabled = true, tickMs = 1000 }: { demo: boolean; compass: boolean; enabled?: boolean; tickMs?: number }): NexusGps {
   const [base, setBase] = useState<GpsStatus>(demo ? 'demo' : 'izin');
   const [state, setState] = useState<{ trip: Trip; cmax: ConfirmedMax }>(() => ({ trip: newTrip(Date.now()), cmax: { prev: 0, max: 0 } }));
   const { trip, cmax } = state;
@@ -81,7 +77,9 @@ export function useNexusGps({ demo, compass, tickMs = 1000 }: { demo: boolean; c
   const [stale, setStale] = useState(false);
   const fixAtRef = useRef<number | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const [active, setActive] = useState(AppState.currentState !== 'background');
+  const [appActive, setAppActive] = useState(AppState.currentState !== 'background');
+  // GPS yalnızca bir sürüş ekranı açıkken ve uygulama ön plandayken çalışır (pil)
+  const active = appActive && enabled;
   const canAskAgain = useRef(true);
 
   const onPoint = useCallback((p: GpsPoint) => {
@@ -97,7 +95,7 @@ export function useNexusGps({ demo, compass, tickMs = 1000 }: { demo: boolean; c
 
   // Uygulama arka plandayken GPS'i bırak (pil)
   useEffect(() => {
-    const sub = AppState.addEventListener('change', (s) => setActive(s === 'active'));
+    const sub = AppState.addEventListener('change', (s) => setAppActive(s === 'active'));
     return () => sub.remove();
   }, []);
 
@@ -242,7 +240,11 @@ export function useNexusGps({ demo, compass, tickMs = 1000 }: { demo: boolean; c
   }, [base]);
 
   const resetTrip = useCallback(() => {
-    setState((s) => ({ trip: { ...newTrip(Date.now()), last: s.trip.last, speedKmh: s.trip.speedKmh }, cmax: { prev: 0, max: 0 } }));
+    // Sayaçlar sıfırlanır; anlık hız ve ölçüm geçmişi korunur (sıfırlamadan sonra hız "--" olmasın)
+    setState((s) => ({
+      trip: { ...newTrip(Date.now()), last: s.trip.last, lastTime: s.trip.lastTime, lastDev: s.trip.lastDev, hist: s.trip.hist, speedKmh: s.trip.speedKmh, heading: s.trip.heading, lowSince: s.trip.lowSince },
+      cmax: { prev: 0, max: 0 },
+    }));
   }, []);
 
   return {
@@ -252,8 +254,6 @@ export function useNexusGps({ demo, compass, tickMs = 1000 }: { demo: boolean; c
     maxKmh: cmax.max,
     accuracy: fix.accuracy,
     lastFixAt: fix.at,
-    rawSpeed: fix.rawSpeed,
-    baseStatus: base,
     heading,
     retry,
     resetTrip,

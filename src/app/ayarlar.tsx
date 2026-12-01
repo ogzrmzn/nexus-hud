@@ -1,14 +1,14 @@
 import { router } from 'expo-router';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ControlContent } from '@/components/nexus/HudDrawer';
+import { ControlContent, PanelTabs, usePanelTab } from '@/components/nexus/HudDrawer';
 import { HudButton, NxLabel } from '@/components/nexus/primitives';
-import { alpha } from '@/features/nexus/themes';
 import { useNexus } from '@/features/nexus/useNexus';
 
 /** Ayarlar: sağdan açılan kontrol paneliyle aynı içerik (ana sayfadan erişim için) */
 export default function NexusSettingsScreen() {
   const { upal: pal } = useNexus();
+  const [tab, setTab] = usePanelTab();
   const insets = useSafeAreaInsets();
 
   return (
@@ -35,12 +35,10 @@ export default function NexusSettingsScreen() {
             </NxLabel>
           </View>
         </View>
-        <ControlContent />
-        <View style={{ marginTop: 18, borderTopWidth: 1, borderColor: alpha(pal.dim, 0.5), paddingTop: 12 }}>
-          <NxLabel color={pal.dim} size={8.5} spacing={1} style={{ textTransform: 'none' }} numberOfLines={4}>
-            {'NEXUS HUD hızı telefonun GPS\'inden ölçer. GPS verisi yoksa ya da doğruluk yetersizse hız yerine "--" gösterilir. Aynı ayarlar sürüş ekranındaki PANEL düğmesinden de açılır.'}
-          </NxLabel>
+        <View style={{ marginTop: 16 }}>
+          <PanelTabs tab={tab} onChange={setTab} pal={pal} />
         </View>
+        <ControlContent tab={tab} />
       </ScrollView>
     </View>
   );

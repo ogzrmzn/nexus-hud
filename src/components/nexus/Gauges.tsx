@@ -1,16 +1,10 @@
-import { memo, useEffect, type ReactNode } from 'react';
+import { memo, useEffect, useId, type ReactNode } from 'react';
 import { Platform, View } from 'react-native';
-import Animated, {
-  Easing,
-  useFrameCallback,
-  useAnimatedProps,
-  useAnimatedStyle,
-  useSharedValue,
-  withTiming,
-  type SharedValue,
-} from 'react-native-reanimated';
-import Svg, { Circle, Ellipse, Path } from 'react-native-svg';
+import Animated, { Easing, useAnimatedProps, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
+import Svg, { Circle, Defs, Ellipse, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
+import { cosineFrames, flowRate, quantizeRate, type LoopKeyframe } from '@/features/nexus/loopMath';
 import { alpha, type GaugeKind, type GlyphStyle, type NexusPalette } from '@/features/nexus/themes';
+import { LoopLayer, useLoopClock } from './Loop';
 import { NxLabel } from './primitives';
 import { NxNumber } from './NxNumber';
 
@@ -29,7 +23,7 @@ export interface GaugeProps {
   unit: string;
   /** Hız uyarısı aşıldı */
   over?: boolean;
-  /** "az": sürekli dönen/akan katmanlar kapalı, geçişler kısa */
+  /** Sürekli akan/dönen katmanlar durur ("az animasyon" ya da ekran görünmüyor) */
   reduced?: boolean;
   /** Sayının yerine gösterilecek içerik (ör. GPS arama animasyonu) */
   center?: ReactNode;
@@ -40,57 +34,32 @@ export const GAUGE_ASPECT: Record<GaugeKind, number> = { blade: 0.78, orbit: 0.9
 
 const D2R = Math.PI / 180;
 const pt = (cx: number, cy: number, r: number, deg: number) => [cx + r * Math.cos(deg * D2R), cy + r * Math.sin(deg * D2R)] as const;
+/** Tekrarlanabilir sözde rastgele (her açılışta aynı desen) */
+const rnd = (i: number) => {
+  const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453;
+  return x - Math.floor(x);
+};
 
-/**
- * Gösterilen hız: navigasyon uygulamalarındaki gibi yeni ölçüm gelince doğrudan değişir
- * (25 → 30 arasında 26, 27, 28 diye saymaz).
- */
-export function useTweenedSpeed(target: number | null, _reduced?: boolean): number | null {
+/** Gösterilen hız: navigasyon uygulamalarındaki gibi yeni ölçüm gelince doğrudan değişir (saymaz) */
+export function shownSpeed(target: number | null): number | null {
   return target == null ? null : Math.round(target);
 }
 
-/** 0..1 hız oranı (UI thread'de yumuşak) */
+/** 0..1 hız oranı: halka/bıçak dolumu kısa ve yumuşak geçer */
 function useFraction(speed: number | null, max: number, reduced?: boolean): SharedValue<number> {
   const f = useSharedValue(0);
   useEffect(() => {
     const v = speed == null ? 0 : Math.min(1, Math.max(0, speed / max));
-    f.value = withTiming(v, { duration: reduced ? 150 : 750, easing: Easing.out(Easing.cubic) });
+    // Web'de geçiş kısa tutulur: JavaScript'i ölçümler arasında meşgul etmesin
+    const duration = reduced ? 0 : Platform.OS === 'web' ? 250 : 600;
+    f.value = withTiming(v, { duration, easing: Easing.out(Easing.cubic) });
   }, [speed, max, reduced, f]);
   return f;
 }
 
-/** Hızla hızlanan sürekli döngü (0→1); "az" modda durur */
-/**
- * Hıza bağlı sürekli akış evresi (0→1, döngüsel). Dururken de yavaşça akar; hız arttıkça akış hızı
- * kesintisiz (atlamadan) artar. UI thread'de kare başına ilerler; yalnızca "az animasyon" ayarında durur.
- */
-/** Akışın en hızlı olduğu hız (seçili birimde) */
-export const FLOW_FULL_SPEED = 120;
-
-function useLoop(speed: number | null, reduced: boolean | undefined, slowMs: number, fastMs: number): SharedValue<number> {
-  const phase = useSharedValue(0);
-  const rate = useSharedValue(1 / slowMs);
-  // 10 → yavaş, 50 → orta, 100 → hızlı, 120 ve üstü → en hızlı (doğrusal, atlamasız)
-  const k = Math.min(1, Math.max(0, (speed ?? 0) / FLOW_FULL_SPEED));
-  useEffect(() => {
-    const target = 1 / slowMs + (1 / fastMs - 1 / slowMs) * k;
-    rate.value = withTiming(target, { duration: 900, easing: Easing.inOut(Easing.quad) });
-  }, [k, slowMs, fastMs, rate]);
-  // Web'de (telefon tarayıcısı) çizim ana iş parçacığında yapılır: ~20 fps ile sınırlanır ki hız güncellemeleri takılmasın
-  const acc = useSharedValue(0);
-  const minStep = Platform.OS === 'web' ? 50 : 0;
-  const cb = useFrameCallback((f) => {
-    const dt = Math.min(64, f.timeSincePreviousFrame ?? 16);
-    acc.value += dt;
-    if (acc.value < minStep) return;
-    phase.value = (phase.value + acc.value * rate.value) % 1;
-    acc.value = 0;
-  }, false);
-  useEffect(() => {
-    cb.setActive(!reduced);
-    return () => cb.setActive(false);
-  }, [reduced, cb]);
-  return phase;
+/** Hıza bağlı illüzyon saati: dururken sakin (rate 1), hızlandıkça kesintisiz hızlanır */
+function useFlow(speed: number | null, slowMs: number, fastMs: number, reduced?: boolean) {
+  return useLoopClock(quantizeRate(flowRate(speed, slowMs, fastMs)), !!reduced);
 }
 
 /** Ortadaki hız + birim */
@@ -115,8 +84,17 @@ function CenterBox({ children, top, height }: { children: ReactNode; top: number
   );
 }
 
+/** Kaybolma noktasından büyüyerek gelen katman (yıldız / warp akışı) */
+const ZOOM_FRAMES: LoopKeyframe[] = [
+  { s: 0.4, o: 0 },
+  { s: 0.75, o: 1 },
+  { s: 1.15, o: 0.9 },
+  { s: 1.6, o: 0 },
+];
+const ZOOM_OFFSETS = [0, 1 / 3, 2 / 3];
+
 // ---------------------------------------------------------------------------
-// 1) NEXUS Original — Prizma Bıçak
+// 1) NEXUS Original — Prizma Bıçak (sürekli animasyon yok; yalnızca hızla dolar)
 // ---------------------------------------------------------------------------
 const BLADE_N = 24;
 const BLADE_A0 = 160;
@@ -152,7 +130,7 @@ const TOP_TICKS = [215, 240, 270, 300, 325]
 
 const BladeGauge = memo(function BladeGauge({ speed, max, width, pal, glyph, unit, over, reduced, center }: GaugeProps) {
   const h = width * GAUGE_ASPECT.blade;
-  const shown = useTweenedSpeed(speed, reduced);
+  const shown = shownSpeed(speed);
   const f = useFraction(speed, max, reduced);
   const lit = shown == null ? 0 : Math.round(Math.min(1, shown / max) * BLADE_N);
   const sweepProps = useAnimatedProps(() => ({ strokeDashoffset: SWEEP_LEN * (1 - f.value) }));
@@ -163,17 +141,14 @@ const BladeGauge = memo(function BladeGauge({ speed, max, width, pal, glyph, uni
         <Path d={TOP_ARC} stroke={alpha(pal.holo, 0.35)} strokeWidth={0.5} fill="none" transform="translate(0.6 0.5)" />
         <Path d={TOP_ARC} stroke={alpha(pal.primary, 0.45)} strokeWidth={0.45} fill="none" strokeDasharray="0.8 1.6" />
         <Path d={TOP_TICKS} stroke={alpha(pal.primary, 0.6)} strokeWidth={0.6} />
-        {/* bıçak segmentleri */}
         {BLADE_SEGS.map((d, i) => {
           const on = i < lit;
           const hot = i / BLADE_N > 0.68;
           const col = over ? pal.danger : hot ? pal.holo : i / BLADE_N > 0.45 ? pal.secondary : pal.primary;
           return <Path key={i} d={d} fill={on ? col : alpha(pal.primary, 0.08)} stroke={on ? 'none' : alpha(pal.primary, 0.22)} strokeWidth={0.25} />;
         })}
-        {/* sürekli süpürme çizgisi (aralardaki geçişi yumuşatır) */}
         <Path d={SWEEP_D} stroke={alpha(pal.primary, 0.14)} strokeWidth={0.5} fill="none" />
         <APath d={SWEEP_D} stroke={over ? pal.danger : pal.secondary} strokeWidth={0.7} fill="none" strokeDasharray={`${SWEEP_LEN} ${SWEEP_LEN}`} animatedProps={sweepProps} />
-        {/* prizma uç chevronları */}
         <Path d="M6 47 L10.5 44 L10.5 50 Z M94 47 L89.5 44 L89.5 50 Z" fill={alpha(pal.holo, 0.8)} />
       </Svg>
       <CenterBox top={h * 0.1} height={h * 0.62}>
@@ -184,7 +159,7 @@ const BladeGauge = memo(function BladeGauge({ speed, max, width, pal, glyph, uni
 });
 
 // ---------------------------------------------------------------------------
-// 2) Quantum — Yörünge
+// 2) Quantum — Yörünge (dönen holografik yörünge)
 // ---------------------------------------------------------------------------
 const ORB_R = 43;
 const ORB_A0 = 135;
@@ -201,29 +176,28 @@ const ORB_TICKS = Array.from({ length: 10 }, (_, i) => {
   const b = pt(50, 50, 48.6, d);
   return `M${a[0].toFixed(2)} ${a[1].toFixed(2)}L${b[0].toFixed(2)} ${b[1].toFixed(2)}`;
 }).join('');
+const SPIN_FRAMES: LoopKeyframe[] = [{ r: 0 }, { r: 360 }];
 
 const OrbitGauge = memo(function OrbitGauge({ speed, max, width, pal, glyph, unit, over, reduced, center }: GaugeProps) {
   const h = width * GAUGE_ASPECT.orbit;
-  const shown = useTweenedSpeed(speed, reduced);
+  const shown = shownSpeed(speed);
   const f = useFraction(speed, max, reduced);
-  const spin = useLoop(speed == null ? 0 : speed, reduced, 30000, 9000);
+  const clock = useFlow(speed, 30000, 9000, reduced);
   const arcProps = useAnimatedProps(() => ({ strokeDashoffset: ORB_LEN * (1 - f.value) }));
   const dotProps = useAnimatedProps(() => {
     const a = (ORB_A0 + ORB_SPAN * f.value) * (Math.PI / 180);
     return { cx: 50 + ORB_R * Math.cos(a), cy: 50 + ORB_R * Math.sin(a) };
   });
-  const spinStyle = useAnimatedStyle(() => ({ transform: [{ rotate: `${spin.value * 360}deg` }] }));
   const col = over ? pal.danger : pal.primary;
   return (
-    <View style={{ width, height: h, alignItems: 'center', justifyContent: 'center' }}>
-      {/* dönen holografik yörünge (hız arttıkça hızlanır) */}
-      <Animated.View pointerEvents="none" style={[{ position: 'absolute', width: h, height: h }, spinStyle]}>
+    <View style={{ width, height: h }}>
+      <LoopLayer clock={clock} period={30000} frames={SPIN_FRAMES} style={{ left: (width - h) / 2, top: 0, width: h, height: h }}>
         <Svg width={h} height={h} viewBox="0 0 100 100">
           <Ellipse cx={50} cy={50} rx={36} ry={14} stroke={alpha(pal.holo, 0.35)} strokeWidth={0.35} fill="none" transform="rotate(-28 50 50)" />
           <Circle cx={50 + 36 * Math.cos(-28 * D2R)} cy={50 + 36 * Math.sin(-28 * D2R)} r={0.9} fill={pal.holo} />
         </Svg>
-      </Animated.View>
-      <Svg width={h} height={h} viewBox="0 0 100 100" style={{ position: 'absolute' }}>
+      </LoopLayer>
+      <Svg width={h} height={h} viewBox="0 0 100 100" style={{ position: 'absolute', left: (width - h) / 2, top: 0 }}>
         <Ellipse cx={50} cy={50} rx={36} ry={14} stroke={alpha(pal.secondary, 0.2)} strokeWidth={0.3} fill="none" transform="rotate(32 50 50)" />
         <Circle cx={50} cy={50} r={47.8} stroke={alpha(pal.primary, 0.12)} strokeWidth={0.3} fill="none" />
         <Path d={ORB_TICKS} stroke={alpha(pal.primary, 0.5)} strokeWidth={0.5} />
@@ -240,33 +214,51 @@ const OrbitGauge = memo(function OrbitGauge({ speed, max, width, pal, glyph, uni
 });
 
 // ---------------------------------------------------------------------------
-// 3) Hyperdrive — Warp
+// 3) Hyperdrive — Warp (ufka daralan şeritlerde size doğru akan ışıklar)
 // ---------------------------------------------------------------------------
 const WARP_VP = [50, 18] as const;
-const WARP_D = [-60, -36, -18, -6, 6, 18, 36, 60]
-  .map((x) => {
+const WARP_X = [-60, -36, -18, -6, 6, 18, 36, 60];
+const WARP_D = WARP_X.map((x) => {
+  const bx = 50 + x * 1.2;
+  return `M${bx} 66 L${(WARP_VP[0] + (bx - 50) * 0.08).toFixed(2)} ${WARP_VP[1] + 2}`;
+}).join('');
+/** Şeritler üzerinde kısa ışık parçaları (her katmanda farklı yerlerde) */
+const warpStreaks = (layer: number) =>
+  WARP_X.map((x, j) => {
     const bx = 50 + x * 1.2;
-    return `M${bx} 66 L${(WARP_VP[0] + (bx - 50) * 0.08).toFixed(2)} ${WARP_VP[1] + 2}`;
-  })
-  .join('');
-const WARP_PERIOD = 9;
+    return [0.22, 0.52, 0.82]
+      .map((u0, k) => {
+        const u = u0 + (rnd(layer * 31 + j * 7 + k) - 0.5) * 0.18;
+        const a = [WARP_VP[0] + (bx - WARP_VP[0]) * u, WARP_VP[1] + (66 - WARP_VP[1]) * u];
+        const b = [WARP_VP[0] + (bx - WARP_VP[0]) * (u + 0.07), WARP_VP[1] + (66 - WARP_VP[1]) * (u + 0.07)];
+        return `M${a[0].toFixed(2)} ${a[1].toFixed(2)}L${b[0].toFixed(2)} ${b[1].toFixed(2)}`;
+      })
+      .join('');
+  }).join('');
+const WARP_LAYERS = ZOOM_OFFSETS.map((_, i) => warpStreaks(i));
 
 const WarpGauge = memo(function WarpGauge({ speed, max, width, pal, glyph, unit, over, reduced, center }: GaugeProps) {
   const h = width * GAUGE_ASPECT.warp;
-  const shown = useTweenedSpeed(speed, reduced);
+  const shown = shownSpeed(speed);
   const f = useFraction(speed, max, reduced);
-  const flow = useLoop(speed == null ? 0 : speed, reduced, 6000, 1100);
-  const streakProps = useAnimatedProps(() => ({ strokeDashoffset: flow.value * WARP_PERIOD }));
+  const clock = useFlow(speed, 6000, 1100, reduced);
   const barProps = useAnimatedProps(() => {
     const w = 70 * f.value;
     return { d: `M15 61 L${15 + w} 61 L${12.5 + w} 64.5 L12.5 64.5 Z` };
   });
   const col = over ? pal.danger : pal.primary;
+  const origin = `50% ${((WARP_VP[1] / 66) * 100).toFixed(2)}%`;
   return (
-    <View style={{ width, height: h }}>
-      <Svg width={width} height={h} viewBox="0 0 100 66">
+    <View style={{ width, height: h, overflow: 'hidden' }}>
+      {WARP_LAYERS.map((d, i) => (
+        <LoopLayer key={i} clock={clock} period={6000} offset={ZOOM_OFFSETS[i]} frames={ZOOM_FRAMES} easing="in" style={{ left: 0, top: 0, width, height: h, transformOrigin: origin }}>
+          <Svg width={width} height={h} viewBox="0 0 100 66">
+            <Path d={d} stroke={alpha(pal.primary, 0.7)} strokeWidth={0.5} strokeLinecap="round" />
+          </Svg>
+        </LoopLayer>
+      ))}
+      <Svg width={width} height={h} viewBox="0 0 100 66" style={{ position: 'absolute', left: 0, top: 0 }}>
         <Path d={WARP_D} stroke={alpha(pal.holo, 0.18)} strokeWidth={0.35} />
-        <APath d={WARP_D} stroke={alpha(pal.primary, 0.55)} strokeWidth={0.45} strokeDasharray="1.2 7.8" animatedProps={streakProps} />
         <Path d="M2 18 L98 18" stroke={alpha(pal.holo, 0.4)} strokeWidth={0.3} />
         {/* eğik hız bandı */}
         <Path d="M15 61 L85 61 L82.5 64.5 L12.5 64.5 Z" fill={alpha(pal.primary, 0.08)} stroke={alpha(pal.primary, 0.3)} strokeWidth={0.25} />
@@ -281,7 +273,7 @@ const WarpGauge = memo(function WarpGauge({ speed, max, width, pal, glyph, unit,
 });
 
 // ---------------------------------------------------------------------------
-// 4) Lightspeed — Yıldız akışı
+// 4) Lightspeed — Yıldız akışı (merkezden dışa akan yıldızlar)
 // ---------------------------------------------------------------------------
 const STREAK_D = Array.from({ length: 30 }, (_, i) => {
   const a = (i * 360) / 30 + (i % 2 ? 4 : 0);
@@ -290,7 +282,16 @@ const STREAK_D = Array.from({ length: 30 }, (_, i) => {
   const p1 = pt(50, 40, 64, a);
   return `M${p0[0].toFixed(2)} ${p0[1].toFixed(2)}L${p1[0].toFixed(2)} ${p1[1].toFixed(2)}`;
 }).join('');
-const STREAK_PERIOD = 11;
+const starLayer = (layer: number) =>
+  Array.from({ length: 26 }, (_, i) => {
+    const a = (i * 360) / 26 + rnd(layer * 53 + i) * 12;
+    const r0 = 18 + rnd(layer * 97 + i * 3) * 34;
+    const len = 3 + rnd(layer * 11 + i * 5) * 4;
+    const p0 = pt(50, 40, r0, a);
+    const p1 = pt(50, 40, r0 + len, a);
+    return `M${p0[0].toFixed(2)} ${p0[1].toFixed(2)}L${p1[0].toFixed(2)} ${p1[1].toFixed(2)}`;
+  }).join('');
+const STAR_LAYERS = ZOOM_OFFSETS.map((_, i) => starLayer(i));
 const LS_R = 33;
 const LS_A0 = 120;
 const LS_SPAN = 300;
@@ -303,18 +304,25 @@ const LS_D = (() => {
 
 const StreakGauge = memo(function StreakGauge({ speed, max, width, pal, glyph, unit, over, reduced, center }: GaugeProps) {
   const h = width * GAUGE_ASPECT.streak;
-  const shown = useTweenedSpeed(speed, reduced);
+  const shown = shownSpeed(speed);
   const f = useFraction(speed, max, reduced);
-  const flow = useLoop(speed == null ? 0 : speed, reduced, 7000, 1300);
-  const streakProps = useAnimatedProps(() => ({ strokeDashoffset: -flow.value * STREAK_PERIOD }));
+  const clock = useFlow(speed, 7000, 1300, reduced);
   const arcProps = useAnimatedProps(() => ({ strokeDashoffset: LS_LEN * (1 - f.value) }));
   const glowProps = useAnimatedProps(() => ({ strokeDashoffset: LS_LEN * (1 - f.value) }));
   const col = over ? pal.danger : pal.primary;
   return (
     <View style={{ width, height: h, overflow: 'hidden' }}>
-      <Svg width={width} height={h} viewBox="0 0 100 80">
+      <Svg width={width} height={h} viewBox="0 0 100 80" style={{ position: 'absolute', left: 0, top: 0 }}>
         <Path d={STREAK_D} stroke={alpha(pal.holo, 0.16)} strokeWidth={0.3} />
-        <APath d={STREAK_D} stroke={alpha(pal.secondary, 0.75)} strokeWidth={0.45} strokeLinecap="round" strokeDasharray="1.6 9.4" animatedProps={streakProps} />
+      </Svg>
+      {STAR_LAYERS.map((d, i) => (
+        <LoopLayer key={i} clock={clock} period={7000} offset={ZOOM_OFFSETS[i]} frames={ZOOM_FRAMES} easing="in" style={{ left: 0, top: 0, width, height: h }}>
+          <Svg width={width} height={h} viewBox="0 0 100 80">
+            <Path d={d} stroke={alpha(pal.secondary, 0.8)} strokeWidth={0.45} strokeLinecap="round" />
+          </Svg>
+        </LoopLayer>
+      ))}
+      <Svg width={width} height={h} viewBox="0 0 100 80" style={{ position: 'absolute', left: 0, top: 0 }}>
         <Circle cx={50} cy={40} r={28} fill={alpha(pal.bg, 0.88)} />
         <Path d={LS_D} stroke={alpha(pal.primary, 0.14)} strokeWidth={1.4} fill="none" strokeLinecap="round" />
         <APath d={LS_D} stroke={alpha(col, 0.25)} strokeWidth={4} fill="none" strokeLinecap="round" strokeDasharray={`${LS_LEN} ${LS_LEN}`} animatedProps={glowProps} />
@@ -329,12 +337,11 @@ const StreakGauge = memo(function StreakGauge({ speed, max, width, pal, glyph, u
 });
 
 // ---------------------------------------------------------------------------
-// 5) Nova Drive — Aurora dalgaları
+// 5) Nova Drive — Aurora dalgaları (sabit, çok yavaş akış; genlik hızla kabarır)
 // ---------------------------------------------------------------------------
 const BR_R = 36;
 const BR_SPAN = 76;
 const BR_LEN = BR_R * BR_SPAN * D2R;
-// sol parantez: alttan yukarı; sağ parantez: alttan yukarı (iki yan simetrik dolar)
 const BR_L = (() => {
   const a = pt(50, 40, BR_R, 180 - BR_SPAN / 2);
   const b = pt(50, 40, BR_R, 180 + BR_SPAN / 2);
@@ -346,48 +353,71 @@ const BR_R2 = (() => {
   return `M${a[0].toFixed(2)} ${a[1].toFixed(2)} A${BR_R} ${BR_R} 0 0 0 ${b[0].toFixed(2)} ${b[1].toFixed(2)}`;
 })();
 
-/** Bir aurora şeridi: yatay, yumuşak dalga; genliği hızla kabarır, akışı hep sakin */
-function auroraPath(phase: number, amp: number, freq: number, offset: number, y0: number) {
-  'worklet';
+/** İki genişlik boyunca tekrar eden sinüs: yarısı kadar kaydırınca dikişsiz döner */
+function wavePath(cycles: number, amp: number, y0: number, phase: number) {
   let d = '';
-  for (let i = 0; i <= 24; i++) {
-    const x = (i / 24) * 100;
-    // kenarlara doğru söner (sinüs pencere)
-    const env = Math.sin((i / 24) * Math.PI);
-    const y = y0 + Math.sin((x / 100) * Math.PI * 2 * freq + phase * Math.PI * 2 + offset) * amp * env;
-    d += (i === 0 ? 'M' : 'L') + x.toFixed(2) + ' ' + y.toFixed(2);
+  for (let i = 0; i <= 50; i++) {
+    const x = i * 4;
+    const y = y0 + Math.sin((x / 100) * Math.PI * 2 * cycles + phase) * amp;
+    d += `${i === 0 ? 'M' : 'L'}${x} ${y.toFixed(2)}`;
   }
   return d;
 }
+type WaveColor = 'primary' | 'secondary' | 'holo';
+const AURORA: { c: WaveColor; glow: number; ga: number; core: number; ca: number; d: string; period: number; dir: 1 | -1 }[] = [
+  { c: 'secondary', glow: 14, ga: 0.1, core: 0.4, ca: 0.55, d: wavePath(1, 13, 42, 4.1), period: 26000, dir: -1 },
+  { c: 'holo', glow: 10, ga: 0.12, core: 0.4, ca: 0.6, d: wavePath(2, 6, 38, 5.2), period: 15000, dir: 1 },
+  { c: 'holo', glow: 7, ga: 0.18, core: 0.5, ca: 0.8, d: wavePath(1, 11, 36, 2.6), period: 19000, dir: 1 },
+  { c: 'secondary', glow: 5, ga: 0.22, core: 0.5, ca: 0.85, d: wavePath(2, 7, 44, 1.3), period: 17000, dir: -1 },
+  { c: 'primary', glow: 6, ga: 0.28, core: 0.7, ca: 1, d: wavePath(1, 9, 40, 0), period: 21000, dir: -1 },
+];
 
 const NovaGauge = memo(function NovaGauge({ speed, max, width, pal, glyph, unit, over, reduced, center }: GaugeProps) {
   const h = width * GAUGE_ASPECT.nova;
-  const shown = useTweenedSpeed(speed, reduced);
+  const shown = shownSpeed(speed);
   const f = useFraction(speed, max, reduced);
-  // Nova: akış hıza bağlı değil, sabit ve çok yavaş; yalnızca dalga genliği hızla kabarır
-  const flow = useLoop(0, reduced, 12000, 12000);
-  const w1 = useAnimatedProps(() => ({ d: auroraPath(flow.value, 9 + f.value * 14, 1.1, 0, 40) }));
-  const w2 = useAnimatedProps(() => ({ d: auroraPath(-flow.value, 7 + f.value * 12, 1.6, 1.3, 44) }));
-  const w3 = useAnimatedProps(() => ({ d: auroraPath(flow.value * 0.6, 11 + f.value * 16, 0.8, 2.6, 36) }));
-  const w4 = useAnimatedProps(() => ({ d: auroraPath(-flow.value * 0.8, 13 + f.value * 14, 0.6, 4.1, 42) }));
-  const w5 = useAnimatedProps(() => ({ d: auroraPath(flow.value * 1.3, 6 + f.value * 10, 2.1, 5.2, 38) }));
+  // Nova: akış hıza bağlı değil (sabit, sakin); hız yalnızca dalgaların genliğini büyütür
+  const clock = useLoopClock(1, !!reduced);
+  const ampStyle = useAnimatedStyle(() => ({ transform: [{ scaleY: 0.55 + f.value * 0.9 }] }));
   const lProps = useAnimatedProps(() => ({ strokeDashoffset: BR_LEN * (1 - f.value) }));
   const rProps = useAnimatedProps(() => ({ strokeDashoffset: BR_LEN * (1 - f.value) }));
   const col = over ? pal.danger : pal.primary;
+  // Aynı sayfada birden çok Nova olabilir (önizleme + sürüş): gradyan kimlikleri çakışmasın
+  const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
   return (
     <View style={{ width, height: h, overflow: 'hidden' }}>
-      <Svg width={width} height={h} viewBox="0 0 100 80">
-        {/* aurora: geniş soluk ışık + ince parlak çekirdek */}
-        <APath stroke={alpha(pal.secondary, 0.1)} strokeWidth={14} fill="none" strokeLinecap="round" animatedProps={w4} />
-        <APath stroke={alpha(pal.holo, 0.12)} strokeWidth={10} fill="none" strokeLinecap="round" animatedProps={w5} />
-        <APath stroke={alpha(pal.holo, 0.18)} strokeWidth={7} fill="none" strokeLinecap="round" animatedProps={w3} />
-        <APath stroke={alpha(pal.secondary, 0.22)} strokeWidth={5} fill="none" strokeLinecap="round" animatedProps={w2} />
-        <APath stroke={alpha(pal.primary, 0.28)} strokeWidth={6} fill="none" strokeLinecap="round" animatedProps={w1} />
-        <APath stroke={alpha(pal.secondary, 0.55)} strokeWidth={0.4} fill="none" animatedProps={w4} />
-        <APath stroke={alpha(pal.holo, 0.6)} strokeWidth={0.4} fill="none" animatedProps={w5} />
-        <APath stroke={alpha(pal.holo, 0.8)} strokeWidth={0.5} fill="none" animatedProps={w3} />
-        <APath stroke={alpha(pal.secondary, 0.85)} strokeWidth={0.5} fill="none" animatedProps={w2} />
-        <APath stroke={pal.primary} strokeWidth={0.7} fill="none" animatedProps={w1} />
+      <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: 0, width, height: h }, ampStyle]}>
+        {AURORA.map((w, i) => (
+          <LoopLayer
+            key={i}
+            clock={clock}
+            period={w.period}
+            frames={w.dir === -1 ? [{ tx: 0 }, { tx: -width }] : [{ tx: -width }, { tx: 0 }]}
+            style={{ left: 0, top: 0, width: width * 2, height: h }}
+          >
+            <Svg width={width * 2} height={h} viewBox="0 0 200 80">
+              <Path d={w.d} stroke={alpha(pal[w.c], w.ga)} strokeWidth={w.glow} fill="none" strokeLinecap="round" />
+              <Path d={w.d} stroke={alpha(pal[w.c], w.ca)} strokeWidth={w.core} fill="none" />
+            </Svg>
+          </LoopLayer>
+        ))}
+      </Animated.View>
+      <Svg width={width} height={h} viewBox="0 0 100 80" style={{ position: 'absolute', left: 0, top: 0 }}>
+        <Defs>
+          <LinearGradient id={`nfl${uid}`} x1="0" y1="0" x2="1" y2="0">
+            <Stop offset="0" stopColor={pal.bg} stopOpacity={1} />
+            <Stop offset="0.2" stopColor={pal.bg} stopOpacity={1} />
+            <Stop offset="1" stopColor={pal.bg} stopOpacity={0} />
+          </LinearGradient>
+          <LinearGradient id={`nfr${uid}`} x1="1" y1="0" x2="0" y2="0">
+            <Stop offset="0" stopColor={pal.bg} stopOpacity={1} />
+            <Stop offset="0.2" stopColor={pal.bg} stopOpacity={1} />
+            <Stop offset="1" stopColor={pal.bg} stopOpacity={0} />
+          </LinearGradient>
+        </Defs>
+        {/* kenarlarda söner */}
+        <Rect x={-2} y={0} width={30} height={80} fill={`url(#nfl${uid})`} />
+        <Rect x={72} y={0} width={30} height={80} fill={`url(#nfr${uid})`} />
         <Ellipse cx={50} cy={40} rx={27} ry={21} fill={alpha(pal.bg, 0.82)} />
         <Path d={`${BR_L}${BR_R2}`} stroke={alpha(pal.primary, 0.16)} strokeWidth={2.2} fill="none" strokeLinecap="round" />
         <APath d={BR_L} stroke={col} strokeWidth={2.2} fill="none" strokeLinecap="round" strokeDasharray={`${BR_LEN} ${BR_LEN}`} animatedProps={lProps} />
@@ -401,7 +431,7 @@ const NovaGauge = memo(function NovaGauge({ speed, max, width, pal, glyph, unit,
 });
 
 // ---------------------------------------------------------------------------
-// 7) Holosphere — Dönen holografik küre
+// 6) Holosphere — Sade, yavaş dönen hologram küre
 // ---------------------------------------------------------------------------
 const SP_C = 45;
 const SP_R = 34;
@@ -413,45 +443,42 @@ const SP_PARALLELS = [-30, 30]
     return `M${(50 - rx).toFixed(2)} ${y.toFixed(2)} A${rx.toFixed(2)} ${ry.toFixed(2)} 0 1 0 ${(50 + rx).toFixed(2)} ${y.toFixed(2)} A${rx.toFixed(2)} ${ry.toFixed(2)} 0 1 0 ${(50 - rx).toFixed(2)} ${y.toFixed(2)}`;
   })
   .join('');
-// ekvator halkası (kürenin dışında, eğik)
 const RING_RX = 47;
 const RING_RY = 9;
 const RING_D = `M${50 - RING_RX} ${SP_C} A${RING_RX} ${RING_RY} 0 1 0 ${50 + RING_RX} ${SP_C} A${RING_RX} ${RING_RY} 0 1 0 ${50 - RING_RX} ${SP_C}`;
 const RING_LEN = Math.PI * (3 * (RING_RX + RING_RY) - Math.sqrt((3 * RING_RX + RING_RY) * (RING_RX + 3 * RING_RY)));
+/** Dönen boylam: genişliği cos eğrisiyle daralıp genişler (dönme yanılsaması) */
+const MERIDIAN_FRAMES = cosineFrames(16);
+const MERIDIAN_OFFSETS = [0, 1 / 8, 2 / 8, 3 / 8];
 
 const SphereGauge = memo(function SphereGauge({ speed, max, width, pal, glyph, unit, over, reduced, center }: GaugeProps) {
   const h = width * GAUGE_ASPECT.sphere;
-  const shown = useTweenedSpeed(speed, reduced);
+  const shown = shownSpeed(speed);
   const f = useFraction(speed, max, reduced);
   // Sakin dönüş: dururken ~60 sn'de, hızlıyken ~25 sn'de bir tur
-  const spin = useLoop(speed == null ? 0 : speed, reduced, 60000, 25000);
-  const meridians = useAnimatedProps(() => {
-    let d = '';
-    for (let i = 0; i < 4; i++) {
-      const a = spin.value * Math.PI * 2 + (i * Math.PI) / 4;
-      const rx = Math.abs(Math.cos(a)) * SP_R;
-      if (rx < 0.3) {
-        d += `M50 ${SP_C - SP_R}L50 ${SP_C + SP_R}`;
-        continue;
-      }
-      d += `M50 ${SP_C - SP_R}A${rx.toFixed(2)} ${SP_R} 0 0 1 50 ${SP_C + SP_R}A${rx.toFixed(2)} ${SP_R} 0 0 1 50 ${SP_C - SP_R}`;
-    }
-    return { d };
-  });
+  const clock = useFlow(speed, 60000, 25000, reduced);
   const ringProps = useAnimatedProps(() => ({ strokeDashoffset: RING_LEN * (1 - f.value) }));
   const dotProps = useAnimatedProps(() => {
-    // ışık noktası halkanın dolu ucunda
     const a = Math.PI + f.value * Math.PI * 2;
     return { cx: 50 + RING_RX * Math.cos(a), cy: SP_C - RING_RY * Math.sin(a) };
   });
   const col = over ? pal.danger : pal.primary;
+  const u = width / 100; // viewBox birimi → px
+  const rPx = SP_R * u;
   return (
     <View style={{ width, height: h, overflow: 'hidden' }}>
-      <Svg width={width} height={h} viewBox="0 0 100 90">
-        {/* Sade, yarı saydam küre: tüm parçalar temanın ana renginde */}
+      <Svg width={width} height={h} viewBox="0 0 100 90" style={{ position: 'absolute', left: 0, top: 0 }}>
         <Circle cx={50} cy={SP_C} r={SP_R} stroke={alpha(pal.primary, 0.4)} strokeWidth={0.6} fill="none" />
         <Path d={SP_PARALLELS} stroke={alpha(pal.primary, 0.18)} strokeWidth={0.4} fill="none" />
-        <APath stroke={alpha(pal.primary, 0.24)} strokeWidth={0.45} fill="none" animatedProps={meridians} />
+      </Svg>
+      {MERIDIAN_OFFSETS.map((o, i) => (
+        <LoopLayer key={i} clock={clock} period={60000} offset={o} frames={MERIDIAN_FRAMES} style={{ left: 50 * u - rPx, top: SP_C * u - rPx, width: rPx * 2, height: rPx * 2 }}>
+          <Svg width={rPx * 2} height={rPx * 2} viewBox="0 0 100 100">
+            <Ellipse cx={50} cy={50} rx={49.4} ry={49.4} stroke={alpha(pal.primary, 0.26)} strokeWidth={0.9} fill="none" />
+          </Svg>
+        </LoopLayer>
+      ))}
+      <Svg width={width} height={h} viewBox="0 0 100 90" style={{ position: 'absolute', left: 0, top: 0 }}>
         <Path d={RING_D} stroke={alpha(pal.primary, 0.16)} strokeWidth={1.6} fill="none" />
         <APath d={RING_D} stroke={col} strokeWidth={1.6} fill="none" strokeLinecap="round" strokeDasharray={`${RING_LEN} ${RING_LEN}`} animatedProps={ringProps} />
         <ACircle r={1.6} fill={col} animatedProps={dotProps} />
@@ -465,42 +492,58 @@ const SphereGauge = memo(function SphereGauge({ speed, max, width, pal, glyph, u
 });
 
 // ---------------------------------------------------------------------------
-// 6) Neon Highway — Yol ızgarası
+// 7) Neon Highway — Yol ızgarası (çizgiler ufuktan size doğru akar)
 // ---------------------------------------------------------------------------
 const ROAD_VP = [50, 24] as const;
-const ROAD_FAN = [-160, -100, -60, -30, 30, 60, 100, 160]
-  .map((x) => `M${50 + x} 66 L${(50 + x * 0.04).toFixed(2)} ${ROAD_VP[1]}`)
-  .join('');
+const ROAD_FAN = [-160, -100, -60, -30, 30, 60, 100, 160].map((x) => `M${50 + x} 66 L${(50 + x * 0.04).toFixed(2)} ${ROAD_VP[1]}`).join('');
 const EDGE_L = 'M16 66 L47.5 24';
 const EDGE_R = 'M84 66 L52.5 24';
 const EDGE_LEN = Math.hypot(31.5, 42);
-const LANE_D = 'M50 66 L50 24';
+const GRID_N = 7;
+const GRID_OFFSETS = Array.from({ length: GRID_N }, (_, k) => k / GRID_N);
 
 const RoadGauge = memo(function RoadGauge({ speed, max, width, pal, glyph, unit, over, reduced, center }: GaugeProps) {
   const h = width * GAUGE_ASPECT.road;
-  const shown = useTweenedSpeed(speed, reduced);
+  const shown = shownSpeed(speed);
   const f = useFraction(speed, max, reduced);
-  const flow = useLoop(speed == null ? 0 : speed, reduced, 6500, 1200);
-  const gridProps = useAnimatedProps(() => {
-    let d = '';
-    for (let k = 0; k < 7; k++) {
-      const q = (k / 7 + flow.value) % 1;
-      const y = 24 + 42 * q * q;
-      d += `M0 ${y.toFixed(2)}L100 ${y.toFixed(2)}`;
-    }
-    return { d };
-  });
-  const laneProps = useAnimatedProps(() => ({ strokeDashoffset: -flow.value * 8 }));
+  const clock = useFlow(speed, 6500, 1200, reduced);
   const edgeProps = useAnimatedProps(() => ({ strokeDashoffset: EDGE_LEN * (1 - f.value) }));
   const edgeProps2 = useAnimatedProps(() => ({ strokeDashoffset: EDGE_LEN * (1 - f.value) }));
   const col = over ? pal.danger : pal.primary;
+  const hy = (ROAD_VP[1] / 66) * h; // ufuk (px)
+  const depth = h - hy;
+  // Orta şerit: kesik çizgiler bir desen boyu kayınca dikişsiz döner
+  const dashP = (8 / 66) * h;
+  const dashCount = Math.ceil(depth / dashP) + 2;
+  const lanePeriod = Math.max(400, (6500 * dashP) / depth);
   return (
     <View style={{ width, height: h, overflow: 'hidden' }}>
-      <Svg width={width} height={h} viewBox="0 0 100 66">
+      <Svg width={width} height={h} viewBox="0 0 100 66" style={{ position: 'absolute', left: 0, top: 0 }}>
         <Path d={ROAD_FAN} stroke={alpha(pal.holo, 0.35)} strokeWidth={0.3} />
-        <APath stroke={alpha(pal.secondary, 0.45)} strokeWidth={0.35} animatedProps={gridProps} />
+      </Svg>
+      {GRID_OFFSETS.map((o, i) => (
+        <LoopLayer
+          key={i}
+          clock={clock}
+          period={6500}
+          offset={o}
+          easing="in"
+          frames={[
+            { ty: 0, sy: 0.5, o: 0 },
+            { ty: depth, sy: 2.2, o: 1 },
+          ]}
+          style={{ left: 0, top: hy, width, height: 1.2, backgroundColor: alpha(pal.secondary, 0.5) }}
+        />
+      ))}
+      <View pointerEvents="none" style={{ position: 'absolute', left: width / 2 - 1, top: hy, width: 2, height: depth, overflow: 'hidden' }}>
+        <LoopLayer clock={clock} period={lanePeriod} frames={[{ ty: -dashP }, { ty: 0 }]} style={{ left: 0, top: 0, width: 2, height: dashCount * dashP }}>
+          {Array.from({ length: dashCount }, (_, i) => (
+            <View key={i} style={{ position: 'absolute', left: 0, top: i * dashP, width: 2, height: dashP * 0.375, backgroundColor: alpha(pal.text, 0.5) }} />
+          ))}
+        </LoopLayer>
+      </View>
+      <Svg width={width} height={h} viewBox="0 0 100 66" style={{ position: 'absolute', left: 0, top: 0 }}>
         <Path d="M0 24 L100 24" stroke={alpha(pal.holo, 0.8)} strokeWidth={0.5} />
-        <APath d={LANE_D} stroke={alpha(pal.text, 0.5)} strokeWidth={0.6} strokeDasharray="3 5" animatedProps={laneProps} />
         <Path d={`${EDGE_L}${EDGE_R}`} stroke={alpha(col, 0.18)} strokeWidth={1.6} />
         <APath d={EDGE_L} stroke={col} strokeWidth={1.6} strokeDasharray={`${EDGE_LEN} ${EDGE_LEN}`} animatedProps={edgeProps} />
         <APath d={EDGE_R} stroke={col} strokeWidth={1.6} strokeDasharray={`${EDGE_LEN} ${EDGE_LEN}`} animatedProps={edgeProps2} />

@@ -39,6 +39,27 @@
         document.addEventListener(t, function (e) { e.preventDefault(); }, { passive: false });
       });
     </script>
+    <script>
+      // İnternetsiz çalışma: uygulama kabuğu ve dosyaları önbelleğe alınır (geliştirme sunucusunda kapalı)
+      if ('serviceWorker' in navigator && location.port !== '8081') {
+        window.addEventListener('load', function () {
+          navigator.serviceWorker
+            .register('/sw.js')
+            .then(function () {
+              return navigator.serviceWorker.ready;
+            })
+            .then(function (reg) {
+              // Service worker devreye girmeden yüklenen dosyaları da önbelleğe aldır
+              var urls = performance.getEntriesByType('resource').map(function (e) {
+                return e.name;
+              });
+              urls.push(location.origin + '/');
+              if (reg.active) reg.active.postMessage({ type: 'cache', urls: urls });
+            })
+            .catch(function () {});
+        });
+      }
+    </script>
   </head>
 
   <body>
