@@ -18,6 +18,10 @@ Yeni nesil dijital kokpit: telefonu ön cama yansıtan **Windshield HUD** ve tel
 
 Tasarım ve mimari: [`docs/NEXUS_TASARIM.md`](docs/NEXUS_TASARIM.md)
 
+![Temalar](docs/ekranlar/temalar-yatay.png)
+
+![Ana sayfa ve kontrol paneli](docs/ekranlar/ana-sayfa-ve-panel.png)
+
 ## Geliştirme
 
 ```bash

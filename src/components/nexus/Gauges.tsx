@@ -386,7 +386,8 @@ const NovaGauge = memo(function NovaGauge({ speed, max, width, pal, glyph, unit,
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
   return (
     <View style={{ width, height: h, overflow: 'hidden' }}>
-      <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: 0, width, height: h }, ampStyle]}>
+      {/* Dalgalar kenarlardan 2 px içeride kırpılır: en kenar her zaman tam opak sönümleme altında kalsın */}
+      <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 2, top: 0, width: width - 4, height: h, overflow: 'hidden' }, ampStyle]}>
         {AURORA.map((w, i) => (
           <LoopLayer
             key={i}
