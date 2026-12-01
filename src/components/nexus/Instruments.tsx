@@ -121,7 +121,7 @@ export const GpsScan = memo(function GpsScan({ size, pal, title, detail, reduced
         {title}
       </NxLabel>
       {detail ? (
-        <NxLabel color={pal.dim} size={9.5} spacing={1} style={{ marginTop: 4 }} numberOfLines={2}>
+        <NxLabel color={pal.dim} size={9.5} spacing={1} style={{ marginTop: 4 }} numberOfLines={0}>
           {detail}
         </NxLabel>
       ) : null}

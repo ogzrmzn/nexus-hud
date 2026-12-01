@@ -102,7 +102,7 @@ function Section({ title, hint, children, pal }: { title: string; hint?: string;
       </NxLabel>
       {children}
       {hint ? (
-        <NxLabel color={pal.dim} size={9.5} spacing={0.3} numberOfLines={3} style={{ textTransform: 'none' }}>
+        <NxLabel color={pal.dim} size={9.5} spacing={0.3} numberOfLines={0} style={{ textTransform: 'none' }}>
           {hint}
         </NxLabel>
       ) : null}
@@ -118,7 +118,7 @@ function SwitchRow({ label, hint, value, onChange, pal }: { label: string; hint?
           {label}
         </NxLabel>
         {hint ? (
-          <NxLabel color={pal.dim} size={9} spacing={0.3} style={{ textTransform: 'none', marginTop: 2 }} numberOfLines={3}>
+          <NxLabel color={pal.dim} size={9} spacing={0.3} style={{ textTransform: 'none', marginTop: 2 }} numberOfLines={0}>
             {hint}
           </NxLabel>
         ) : null}
@@ -497,7 +497,7 @@ function SystemSection() {
         ].map(([icon, text]) => (
           <View key={icon} style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
             <NxIcon name={icon} size={16} color={pal.primary} />
-            <NxLabel color={pal.text} size={10} spacing={0.3} numberOfLines={4} style={{ flex: 1, textTransform: 'none', lineHeight: 15 }}>
+            <NxLabel color={pal.text} size={10} spacing={0.3} numberOfLines={0} style={{ flex: 1, textTransform: 'none', lineHeight: 15 }}>
               {text}
             </NxLabel>
           </View>
@@ -508,7 +508,7 @@ function SystemSection() {
         <NxLabel color={pal.text} size={11} spacing={1.5} weight="800">
           {`NEXUS HUD · ${APP_BUILD}`}
         </NxLabel>
-        <NxLabel color={pal.dim} size={9.5} spacing={0.3} numberOfLines={5} style={{ textTransform: 'none', lineHeight: 14 }}>
+        <NxLabel color={pal.dim} size={9.5} spacing={0.3} numberOfLines={0} style={{ textTransform: 'none', lineHeight: 14 }}>
           {`${web ? 'Web uygulaması' : 'Telefon uygulaması'}. Hız ve yolculuk verileri yalnızca bu cihazda tutulur, hiçbir sunucuya gönderilmez. Hava durumu açıksa yaklaşık konum (≈1 km) Open-Meteo'ya gönderilir.`}
         </NxLabel>
       </Section>

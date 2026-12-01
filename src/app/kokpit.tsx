@@ -113,7 +113,7 @@ export default function Cockpit() {
           <NxLabel color={pal.warn} size={13} spacing={3}>
             {st.title}
           </NxLabel>
-          <NxLabel color={pal.dim} size={9.5} spacing={1} numberOfLines={3} style={{ textAlign: 'center' }}>
+          <NxLabel color={pal.dim} size={9.5} spacing={1} numberOfLines={0} style={{ textAlign: 'center' }}>
             {st.detail}
           </NxLabel>
           <HudButton icon="crosshairs-gps" pal={pal} label={gps.status === 'reddedildi' ? 'İZİN VER' : 'TEKRAR DENE'} active onPress={gps.retry} />

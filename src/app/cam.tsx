@@ -87,7 +87,7 @@ export default function Windshield() {
         {needsAction ? (
           <View style={{ alignItems: 'center', gap: 6, marginTop: 8 }}>
             <HudButton icon="crosshairs-gps" pal={pal} label={gps.status === 'reddedildi' ? 'İZİN VER' : 'TEKRAR DENE'} active onPress={gps.retry} />
-            <NxLabel color={pal.dim} size={9.5} spacing={1}>
+            <NxLabel color={pal.dim} size={9.5} spacing={1} numberOfLines={0} style={{ textAlign: 'center', maxWidth: 420, paddingHorizontal: 16 }}>
               {statusInfo.detail}
             </NxLabel>
           </View>
@@ -155,9 +155,20 @@ export default function Windshield() {
                 CAMA YANSITMA
               </NxLabel>
             </View>
-            <NxLabel color={upal.text} size={11} spacing={0.4} numberOfLines={6} style={{ textTransform: 'none', lineHeight: 17 }}>
-              {'1. Telefonu ekranı yukarı bakacak şekilde gösterge paneline, ön camın altına yatırın.\n2. Gece ya da gölgede yansıma en net görünür.\n3. Camdaki yazı ters okunuyorsa PANEL → Cama yansıt bölümünden diğer kenarı seçin.'}
-            </NxLabel>
+            {[
+              'Telefonu ekranı yukarı bakacak şekilde gösterge paneline, ön camın altına yatırın.',
+              'Gece ya da gölgede yansıma en net görünür.',
+              'Camdaki yazı ters okunuyorsa PANEL → Cama yansıt bölümünden diğer kenarı seçin.',
+            ].map((t, i) => (
+              <View key={i} style={{ flexDirection: 'row', gap: 10 }}>
+                <NxLabel color={upal.primary} size={13} spacing={0} weight="800" style={{ lineHeight: 20 }}>
+                  {`${i + 1}.`}
+                </NxLabel>
+                <NxLabel color={upal.text} size={13} spacing={0.2} numberOfLines={0} style={{ flex: 1, textTransform: 'none', lineHeight: 20 }}>
+                  {t}
+                </NxLabel>
+              </View>
+            ))}
             <HudButton icon="check" label="ANLADIM" pal={upal} active onPress={() => update({ seenCamTip: true })} />
           </View>
         </View>

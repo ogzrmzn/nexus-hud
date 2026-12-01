@@ -99,7 +99,7 @@ function ThemeCard({
             <NxLabel color={text} size={16} spacing={3} weight="800" style={{ textTransform: 'none', marginTop: 3 }}>
               {title.toUpperCase()}
             </NxLabel>
-            <NxLabel color={dim} size={9.5} spacing={0.6} numberOfLines={2} style={{ textTransform: 'none', marginTop: 4 }}>
+            <NxLabel color={dim} size={9.5} spacing={0.6} numberOfLines={0} style={{ textTransform: 'none', marginTop: 4 }}>
               {desc}
             </NxLabel>
           </View>
