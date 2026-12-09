@@ -53,9 +53,9 @@ describe('NEXUS ayarlar', () => {
 });
 
 describe('NEXUS temalar', () => {
-  it('yedi kokpit teması; her birinin gösterge geometrisi farklı', () => {
-    expect(THEME_IDS).toHaveLength(7);
-    expect(new Set(THEME_IDS.map((t) => THEMES[t].gauge)).size).toBe(7);
+  it('sekiz kokpit teması; her birinin gösterge geometrisi farklı', () => {
+    expect(THEME_IDS).toHaveLength(8);
+    expect(new Set(THEME_IDS.map((t) => THEMES[t].gauge)).size).toBe(8);
     expect(THEME_IDS).not.toContain('cyber');
     expect(THEME_IDS).not.toContain('darkmatter');
   });
@@ -145,9 +145,9 @@ describe('Işık: güneş saatleri', () => {
 });
 
 describe('Ortak ana renk', () => {
-  it('ilk açılışta tüm temalar aynı ana renkle gelir', () => {
+  it('ilk açılışta tüm temalar aynı ana renkle gelir (Redline bilinçli istisna: kırmızı)', () => {
     const { APP_PRIMARY } = jest.requireActual('@/features/nexus/themes');
-    for (const t of THEME_IDS) {
+    for (const t of THEME_IDS.filter((x) => x !== 'redline')) {
       expect(THEMES[t].night.primary).toBe(APP_PRIMARY.night);
       expect(THEMES[t].day.primary).toBe(APP_PRIMARY.day);
     }

@@ -13,7 +13,8 @@ export type GaugeKind =
   | 'streak' // Lightspeed: merkezden dışa akan yıldız çizgileri + açılan ışık yayı
   | 'nova' // Nova Drive: içinden geçen aurora dalgaları + iki yanda açılan ışık parantezleri
   | 'sphere' // Holosphere: dönen tel kafes hologram küre, tarama bandı, dolan ekvator halkası
-  | 'road'; // Neon Highway: perspektifli yol ızgarası, akan şerit çizgileri
+  | 'road' // Neon Highway: perspektifli yol ızgarası, akan şerit çizgileri
+  | 'redline'; // Redline: üç sıralı LED kemer, kırmızı ufuk zemini
 
 
 /** Rakam karakteri (özel çizim fontun varyantları) */
@@ -121,6 +122,16 @@ export const THEMES: Record<NexusThemeId, NexusTheme> = {
     night: { ...base, bg: '#020409', text: '#E8FBFF', primary: APP_PRIMARY.night, secondary: '#19F5D0', holo: '#9B6BFF', dim: '#4A6478', glass: 'rgba(34,211,255,0.06)' },
     day: { ...base, bg: '#050A12', text: '#FFFFFF', primary: APP_PRIMARY.day, secondary: '#3DFFE0', holo: '#B795FF', dim: '#7E98AC', glass: 'rgba(79,227,255,0.10)' },
   },
+  redline: {
+    id: 'redline',
+    name: 'Redline',
+    tagline: 'Üç sıralı LED kemer · kırmızı ufuk zemini · eğik rakam',
+    gauge: 'redline',
+    glyph: 'italic',
+    // Tek bilinçli istisna: kimliği kırmızı. Panelden 'Tema rengi' seçilirse o renge döner.
+    night: { ...base, bg: '#0A0204', text: '#FFFFFF', primary: '#FF2E3F', secondary: '#FF8A3D', holo: '#FF2E3F', dim: '#7A4A50', glass: 'rgba(255,46,63,0.07)' },
+    day: { ...base, bg: '#140508', text: '#FFFFFF', primary: '#FF4A58', secondary: '#FFA05C', holo: '#FF4A58', dim: '#B4878C', glass: 'rgba(255,74,88,0.12)' },
+  },
 };
 
 /**
@@ -148,6 +159,7 @@ export const SPEED_COLORS: { name: string; color: string | null }[] = [
   { name: 'Amber', color: '#FFB547' },
   { name: 'Yeşil', color: '#7CFF9B' },
   { name: 'Plazma', color: '#FF6FE0' },
+  { name: 'Kırmızı', color: '#FF3B4E' },
 ];
 
 export const ACCENTS: { name: string; color: string }[] = [
@@ -158,6 +170,7 @@ export const ACCENTS: { name: string; color: string }[] = [
   { name: 'Plazma', color: '#FF4FD8' },
   { name: 'Amber', color: '#FFB547' },
   { name: 'Yeşil', color: '#7CFF9B' },
+  { name: 'Kırmızı', color: '#FF2E3F' },
 ];
 
 /** Tema + gündüz/gece + isteğe bağlı vurgu → kullanılacak palet */

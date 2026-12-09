@@ -1,15 +1,15 @@
 # NEXUS HUD
 
 Yeni nesil dijital kokpit: telefonu ön cama yansıtan **Windshield HUD** ve telefon ekranında çalışan
-**7 dijital kokpit teması**. Hız telefonun GPS'inden gerçek zamanlı ölçülür.
+**8 dijital kokpit teması**. Hız telefonun GPS'inden gerçek zamanlı ölçülür.
 
 - **Web:** https://nexus-hud.expo.app (ana ekrana eklenebilir, internetsiz de açılır)
 - **Android:** EAS ile derlenen APK (aşağıda)
 
 ## Özellikler
 
-- Tek sayfa ana ekran: **Devam et** (son tema), **son yolculuk özeti**, canlı önizlemeli 8 tema
-- Temalar: Windshield HUD, NEXUS Original, Hyperdrive, Lightspeed, Nova Drive, Neon Highway, Quantum, Holosphere
+- Tek sayfa ana ekran: **Devam et** (son tema), **son yolculuk özeti**, canlı önizlemeli 9 tema
+- Temalar: Windshield HUD, NEXUS Original, Hyperdrive, Lightspeed, Nova Drive, Neon Highway, Quantum, Holosphere, Redline
 - Hıza göre akan illüzyonlar (grafik işlemcide; JavaScript'i meşgul etmez)
 - Kontrol paneli (Sürüş / Görünüm / Sistem): cama yansıt, ekran yönü kilidi, hız uyarısı + ses,
   parlaklık, ışık (gündüz / gece / güneşe göre), hız ve tema rengi, gösterge boyutu, bilgiler, birim

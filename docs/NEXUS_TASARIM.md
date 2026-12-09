@@ -1,6 +1,6 @@
 # NEXUS HUD — Tasarım ve Mimari
 
-Bu belge ürünün bugünkü hâlini (SÜRÜM 21) ve bu hâle getiren kararları özetler. İlk bölüm, prototipten
+Bu belge ürünün bugünkü hâlini (SÜRÜM 23) ve bu hâle getiren kararları özetler. İlk bölüm, prototipten
 önce yapılan konsept tartışmasıdır; sonraki bölümler kullanıcı geri bildirimleriyle şekillenen güncel ürünü anlatır.
 
 ## 1. Başlangıçtaki konsept tartışması (özet)
@@ -15,7 +15,7 @@ Bu belge ürünün bugünkü hâlini (SÜRÜM 21) ve bu hâle getiren kararları
 Seçilen yön **"Prism Blade" (B + C)** oldu: sayı ortada ve sabit, hız bir bıçak/halka ile dolar, cam modu
 ayrı ve sade bir dil kullanır. Bu yön bugün **NEXUS Original** temasıdır.
 
-## 2. Ürün: tek sayfada 8 tema
+## 2. Ürün: tek sayfada 9 tema
 
 Ana sayfa karmaşık bir menü değil; en üstte **Devam et** (son kullanılan tema, tek dokunuş), altında
 **son yolculuk özeti**, ardından tüm temalar canlı önizlemeyle. Karta dokununca o tema açılır.
@@ -30,8 +30,9 @@ Ana sayfa karmaşık bir menü değil; en üstte **Devam et** (son kullanılan t
 | Neon Highway | Dijital kokpit | Perspektifli yol, dolan yol kenarları, büyük eğik rakam | Size doğru akan yol çizgileri ve şerit |
 | Quantum | Dijital kokpit | 270° yörünge yayı ve parçacık | Yavaşça dönen holografik yörünge |
 | Holosphere | Dijital kokpit | Sade hologram küre, dolan ekvator halkası | Yavaşça dönen boylamlar |
+| Redline | Dijital kokpit | Kokpit kabuğu içinde üç sıralı LED kemer (uçta beyaz LED, kırmızı bölgede uzayan dış sıra), eğik rakam | Kırmızı ufuk zemininde size doğru akan çizgiler |
 
-- **Tek ana renk:** İlk açılışta tüm temalar uygulamanın elektrik mavisiyle gelir; temalar şekil, akış ve
+- **Tek ana renk:** İlk açılışta tüm temalar (kimliği kırmızı olan Redline dışında) uygulamanın elektrik mavisiyle gelir; temalar şekil, akış ve
   ikincil ışıklarla ayrışır. Panelden *Tema rengi* ve ayrıca yalnızca rakam için *Hız rengi* seçilebilir.
 - **Ortak yerleşim (kokpit):** Hız ortada ve olabildiğince büyük; süre + mesafe solda, ortalama + maksimum
   hız ve pusula sağda. Sütunlar eşit genişlikte (gösterge hep tam ortada); bilgi kapatılınca sütun kalkar.

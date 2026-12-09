@@ -1,2 +1,2 @@
 /** Ekranda görünen sürüm etiketi: hangi sürümün açık olduğunu doğrulamak için (ana sayfa altı, Sistem sekmesi) */
-export const APP_BUILD = 'SÜRÜM 22 · 01.12';
+export const APP_BUILD = 'SÜRÜM 23 · 09.12';

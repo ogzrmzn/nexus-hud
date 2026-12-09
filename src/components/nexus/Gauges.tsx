@@ -30,7 +30,7 @@ export interface GaugeProps {
 }
 
 /** Göstergenin yükseklik/genişlik oranı */
-export const GAUGE_ASPECT: Record<GaugeKind, number> = { blade: 0.78, orbit: 0.92, warp: 0.66, streak: 0.8, nova: 0.8, sphere: 0.9, road: 0.66 };
+export const GAUGE_ASPECT: Record<GaugeKind, number> = { blade: 0.78, orbit: 0.92, warp: 0.66, streak: 0.8, nova: 0.8, sphere: 0.9, road: 0.66, redline: 0.7 };
 
 const D2R = Math.PI / 180;
 const pt = (cx: number, cy: number, r: number, deg: number) => [cx + r * Math.cos(deg * D2R), cy + r * Math.sin(deg * D2R)] as const;
@@ -556,6 +556,123 @@ const RoadGauge = memo(function RoadGauge({ speed, max, width, pal, glyph, unit,
   );
 });
 
+// ---------------------------------------------------------------------------
+// 8) Redline — LED kemer + kırmızı ufuk zemini
+// ---------------------------------------------------------------------------
+const RL_C = [50, 44] as const;
+const RL_N = 28;
+const RL_A0 = 190;
+const RL_SPAN = 160;
+/** Her dilim 3 hücre: içten dışa; dış hücre kırmızı bölgede uzar (devir saati hissi) */
+const RL_ROWS = [
+  [25.5, 28.4],
+  [29.1, 32],
+  [32.7, 35.6],
+] as const;
+const rlCell = (i: number, r1: number, r2: number) => {
+  const step = RL_SPAN / RL_N;
+  const a0 = RL_A0 + i * step + 0.5;
+  const a1 = a0 + step - 1.3;
+  const p = [pt(RL_C[0], RL_C[1], r1, a0), pt(RL_C[0], RL_C[1], r2, a0), pt(RL_C[0], RL_C[1], r2, a1), pt(RL_C[0], RL_C[1], r1, a1)];
+  return `M${p.map((q) => `${q[0].toFixed(2)} ${q[1].toFixed(2)}`).join('L')}Z`;
+};
+const RL_RED_FROM = Math.round(RL_N * 0.72);
+const RL_CELLS = Array.from({ length: RL_N }, (_, i) =>
+  RL_ROWS.map(([r1, r2], row) => rlCell(i, r1, row === 2 && i >= RL_RED_FROM ? r2 + 1.6 : r2)),
+);
+const RL_SW_R = 39.2;
+const RL_SW_LEN = RL_SW_R * RL_SPAN * D2R;
+const RL_SW_D = (() => {
+  const a = pt(RL_C[0], RL_C[1], RL_SW_R, RL_A0);
+  const b = pt(RL_C[0], RL_C[1], RL_SW_R, RL_A0 + RL_SPAN);
+  return `M${a[0].toFixed(2)} ${a[1].toFixed(2)} A${RL_SW_R} ${RL_SW_R} 0 0 1 ${b[0].toFixed(2)} ${b[1].toFixed(2)}`;
+})();
+const RL_HZ = 46;
+const RL_FAN = [-130, -85, -52, -28, -10, 10, 28, 52, 85, 130].map((x) => `M${50 + x} 70 L${(50 + x * 0.12).toFixed(2)} ${RL_HZ}`).join('');
+/** Kokpit kabuğu: üstte yuvarlak omuzlar, altta pahlı köşeler */
+const RL_POD = 'M22 6 Q50 1 78 6 Q86 8 87 16 L87 52 L80 61 L20 61 L13 52 L13 16 Q14 8 22 6 Z';
+const RL_GRID_OFFSETS = Array.from({ length: 6 }, (_, k) => k / 6);
+
+const RedlineGauge = memo(function RedlineGauge({ speed, max, width, pal, glyph, unit, over, reduced, center }: GaugeProps) {
+  const h = width * GAUGE_ASPECT.redline;
+  const uid = useId().replace(/:/g, '');
+  const shown = shownSpeed(speed);
+  const f = useFraction(speed, max, reduced);
+  const clock = useFlow(speed, 7000, 1300, reduced);
+  const lit = shown == null ? 0 : Math.round(Math.min(1, shown / max) * RL_N);
+  const sweepProps = useAnimatedProps(() => ({ strokeDashoffset: RL_SW_LEN * (1 - f.value) }));
+  const hot = over ? pal.danger : pal.primary;
+  const hy = (RL_HZ / 70) * h;
+  const depth = h - hy;
+  return (
+    <View style={{ width, height: h, overflow: 'hidden' }}>
+      {/* ufuk zemini: kaybolma noktasına koşan çizgiler + size doğru akan yatay çizgiler */}
+      <Svg width={width} height={h} viewBox="0 0 100 70" style={{ position: 'absolute', left: 0, top: 0 }}>
+        <Defs>
+          <LinearGradient id={`rlh${uid}`} x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor={pal.primary} stopOpacity={0} />
+            <Stop offset="1" stopColor={pal.primary} stopOpacity={0.35} />
+          </LinearGradient>
+          <LinearGradient id={`rlf${uid}`} x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor={pal.primary} stopOpacity={0.22} />
+            <Stop offset="1" stopColor={pal.primary} stopOpacity={0.02} />
+          </LinearGradient>
+        </Defs>
+        <Rect x={0} y={RL_HZ - 14} width={100} height={14} fill={`url(#rlh${uid})`} />
+        <Rect x={0} y={RL_HZ} width={100} height={70 - RL_HZ} fill={`url(#rlf${uid})`} />
+        <Path d={RL_FAN} stroke={alpha(pal.primary, 0.4)} strokeWidth={0.3} />
+        <Path d={`M0 ${RL_HZ} L100 ${RL_HZ}`} stroke={alpha(pal.primary, 0.9)} strokeWidth={0.45} />
+      </Svg>
+      {RL_GRID_OFFSETS.map((o, i) => (
+        <LoopLayer
+          key={i}
+          clock={clock}
+          period={7000}
+          offset={o}
+          easing="in"
+          frames={[
+            { ty: 0, sy: 0.5, o: 0 },
+            { ty: depth, sy: 2, o: 0.9 },
+          ]}
+          style={{ left: 0, top: hy, width, height: 1, backgroundColor: alpha(pal.primary, 0.55) }}
+        />
+      ))}
+      {/* zemin iki yanda karanlığa karışır (sert kenar yok) */}
+      <Svg width={width} height={h} viewBox="0 0 100 70" preserveAspectRatio="none" style={{ position: 'absolute', left: 0, top: 0 }} pointerEvents="none">
+        <Defs>
+          <LinearGradient id={`rle${uid}`} x1="0" y1="0" x2="1" y2="0">
+            <Stop offset="0" stopColor={pal.bg} stopOpacity={1} />
+            <Stop offset="0.16" stopColor={pal.bg} stopOpacity={0} />
+            <Stop offset="0.84" stopColor={pal.bg} stopOpacity={0} />
+            <Stop offset="1" stopColor={pal.bg} stopOpacity={1} />
+          </LinearGradient>
+        </Defs>
+        <Rect x={-1} y={0} width={102} height={70} fill={`url(#rle${uid})`} />
+      </Svg>
+      <Svg width={width} height={h} viewBox="0 0 100 70" style={{ position: 'absolute', left: 0, top: 0 }}>
+        {/* kokpit kabuğu */}
+        <Path d={RL_POD} fill={alpha(pal.bg, 0.86)} stroke={alpha(pal.primary, 0.35)} strokeWidth={0.45} />
+        <Path d="M20 61 L80 61" stroke={alpha(pal.primary, 0.8)} strokeWidth={0.6} />
+        {/* LED kemer */}
+        {RL_CELLS.map((row, i) => {
+          const on = i < lit;
+          const tip = on && i === lit - 1;
+          const red = i >= RL_RED_FROM;
+          return row.map((d, r) => {
+            const fill = tip ? pal.text : on ? (red ? hot : over ? pal.danger : pal.primary) : alpha(pal.primary, red ? 0.14 : 0.08);
+            return <Path key={`${i}-${r}`} d={d} fill={fill} opacity={on && !tip ? 0.6 + r * 0.2 : 1} />;
+          });
+        })}
+        <Path d={RL_SW_D} stroke={alpha(pal.primary, 0.12)} strokeWidth={0.5} fill="none" />
+        <APath d={RL_SW_D} stroke={hot} strokeWidth={0.7} fill="none" strokeDasharray={`${RL_SW_LEN} ${RL_SW_LEN}`} animatedProps={sweepProps} />
+      </Svg>
+      <CenterBox top={h * 0.32} height={h * 0.52}>
+        {center ?? <Readout value={shown} height={h * 0.34} pal={pal} glyph={glyph} unit={unit} over={over} unitGap={0.06} />}
+      </CenterBox>
+    </View>
+  );
+});
+
 export function Gauge({ kind, ...p }: GaugeProps & { kind: GaugeKind }) {
   switch (kind) {
     case 'orbit':
@@ -570,6 +687,8 @@ export function Gauge({ kind, ...p }: GaugeProps & { kind: GaugeKind }) {
       return <SphereGauge {...p} />;
     case 'road':
       return <RoadGauge {...p} />;
+    case 'redline':
+      return <RedlineGauge {...p} />;
     default:
       return <BladeGauge {...p} />;
   }
