@@ -50,16 +50,22 @@ function useFraction(speed: number | null, max: number, reduced?: boolean): Shar
   const f = useSharedValue(0);
   useEffect(() => {
     const v = speed == null ? 0 : Math.min(1, Math.max(0, speed / max));
-    // Web'de geçiş kısa tutulur: JavaScript'i ölçümler arasında meşgul etmesin
-    const duration = reduced ? 0 : Platform.OS === 'web' ? 250 : 600;
+    // Web'de geçiş yok: tarayıcıda her geçiş karesi yeniden yerleşim hesabı demek (ısınma, pil).
+    // Navigasyon uygulamaları gibi yeni ölçümle doğrudan değişir.
+    const duration = reduced || Platform.OS === 'web' ? 0 : 600;
     f.value = withTiming(v, { duration, easing: Easing.out(Easing.cubic) });
   }, [speed, max, reduced, f]);
   return f;
 }
 
-/** Hıza bağlı illüzyon saati: dururken sakin (rate 1), hızlandıkça kesintisiz hızlanır */
+/**
+ * Hıza bağlı illüzyon saati: yavaşken sakin, hızlandıkça kesintisiz hızlanır.
+ * Araç dururken (ışıkta, trafikte) ya da hız bilinmiyorken akış durur: boşuna ekran çizilmez, telefon ısınmaz.
+ */
+export const FLOW_STOP_KMH = 3;
 function useFlow(speed: number | null, slowMs: number, fastMs: number, reduced?: boolean) {
-  return useLoopClock(quantizeRate(flowRate(speed, slowMs, fastMs)), !!reduced);
+  const stopped = speed == null || speed < FLOW_STOP_KMH;
+  return useLoopClock(quantizeRate(flowRate(speed, slowMs, fastMs)), !!reduced || stopped);
 }
 
 /** Ortadaki hız + birim */
@@ -377,7 +383,7 @@ const NovaGauge = memo(function NovaGauge({ speed, max, width, pal, glyph, unit,
   const shown = shownSpeed(speed);
   const f = useFraction(speed, max, reduced);
   // Nova: akış hıza bağlı değil (sabit, sakin); hız yalnızca dalgaların genliğini büyütür
-  const clock = useLoopClock(1, !!reduced);
+  const clock = useLoopClock(1, !!reduced || speed == null || speed < FLOW_STOP_KMH);
   const ampStyle = useAnimatedStyle(() => ({ transform: [{ scaleY: 0.55 + f.value * 0.9 }] }));
   const lProps = useAnimatedProps(() => ({ strokeDashoffset: BR_LEN * (1 - f.value) }));
   const rProps = useAnimatedProps(() => ({ strokeDashoffset: BR_LEN * (1 - f.value) }));

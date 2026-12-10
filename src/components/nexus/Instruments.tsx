@@ -1,5 +1,5 @@
 import { memo, useEffect, useRef } from 'react';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import type { LoopKeyframe } from '@/features/nexus/loopMath';
 import Svg, { Circle, Line, Path, Text as SvgText } from 'react-native-svg';
@@ -17,7 +17,8 @@ function useHeadingValue(heading: number | null, reduced?: boolean) {
   useEffect(() => {
     if (heading == null) return;
     acc.current = unwrapAngle(acc.current, heading);
-    v.value = withTiming(acc.current, { duration: reduced ? 0 : 450, easing: Easing.out(Easing.quad) });
+    // Web'de geçişsiz (tarayıcıda her geçiş karesi ek iş; ısınmayı azaltır)
+    v.value = withTiming(acc.current, { duration: reduced || Platform.OS === 'web' ? 0 : 450, easing: Easing.out(Easing.quad) });
   }, [heading, reduced, v]);
   return v;
 }

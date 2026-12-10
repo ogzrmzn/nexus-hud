@@ -1,6 +1,6 @@
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { useWindowDimensions, View } from 'react-native';
+import { Platform, useWindowDimensions, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { measureNx, NxNumber } from '@/components/nexus/NxNumber';
@@ -50,7 +50,7 @@ export default function Windshield() {
   const frac = useSharedValue(0);
   useEffect(() => {
     const v = gps.speedKmh == null ? 0 : Math.min(1, toUnit(gps.speedKmh, nx.unit) / gaugeMax(nx.unit));
-    frac.value = withTiming(v, { duration: 300 });
+    frac.value = withTiming(v, { duration: Platform.OS === 'web' ? 0 : 300 });
   }, [gps.speedKmh, nx.unit, frac]);
   const W = width - insets.left - insets.right - 40;
   const H = height - insets.top - insets.bottom - 30;

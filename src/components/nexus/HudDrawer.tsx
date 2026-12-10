@@ -502,6 +502,7 @@ function SystemSection() {
           ['car-windshield-outline', 'Cama yansıtma: telefonu ön camın altına yatırın. Yazı ters okunuyorsa Sürüş sekmesinden Cama yansıt\'ta diğer kenarı seçin.'],
           ['gesture-tap', 'Sürüş ekranındaki PANEL düğmesi bu ayarları açar; değişiklikler arkada anında görünür.'],
           ['battery-heart-outline', 'Pil için: Animasyon kapalı ve Işık "Gece" en az enerjiyi harcar.'],
+          ['thermometer', 'Telefon ısınıyorsa: güneşin doğrudan vurduğu torpido üstü telefonu en çok ısıtan yerdir (özellikle şarjdayken). Mümkünse klima menfezine takın; Parlaklık ve Animasyonu kısın.'],
         ].map(([icon, text]) => (
           <View key={icon} style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
             <NxIcon name={icon} size={16} color={pal.primary} />
