@@ -9,6 +9,7 @@ import { ACCENTS, alpha, SPEED_COLORS, THEMES, type NexusPalette } from '@/featu
 import { isFullscreen, lockOrientationWeb, toggleFullscreen } from '@/features/nexus/useHudSystem';
 import { hhmm } from '@/features/nexus/sun';
 import { useNexus } from '@/features/nexus/useNexus';
+import { clearLastTrip } from '@/features/nexus/lastTrip';
 import { playAlertSound } from '@/features/nexus/useSpeedAlert';
 import { APP_BUILD } from '@/features/nexus/version';
 import { HudButton, NxIcon, NxLabel, NxSwitch, OptionCards, Segmented, Stepper } from './primitives';
@@ -472,6 +473,16 @@ function SystemSection() {
     <>
       <Section title="DİĞER" pal={pal}>
         <SwitchRow label="Ekran açık kalsın" hint="HUD ekranındayken ekran kararmaz" pal={pal} value={nx.keepAwake} onChange={(v) => update({ keepAwake: v })} />
+        <SwitchRow
+          label="Son yolculuk özeti"
+          hint="Ana sayfada son yolculuğun mesafe, süre ve hızlarını gösterir. Kapatınca kayıtlı özet de silinir; yalnızca bu cihazda tutulur."
+          pal={pal}
+          value={nx.tripSummary}
+          onChange={(v) => {
+            if (!v) clearLastTrip();
+            update({ tripSummary: v });
+          }}
+        />
         <SwitchRow
           label="Demo verisi"
           hint="GPS yokken arayüzü denemek için yapay hız üretir. Açıkken ekranda sürekli DEMO uyarısı görünür; gerçek hız değildir."

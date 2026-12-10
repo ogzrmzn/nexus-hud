@@ -34,15 +34,21 @@ export function loadLastTrip(): TripSummary | null {
   }
 }
 
-const listeners = new Set<(s: TripSummary) => void>();
+const listeners = new Set<(s: TripSummary | null) => void>();
 
 export function saveLastTrip(s: TripSummary) {
   saveRaw(KEY, JSON.stringify(s));
   listeners.forEach((l) => l(s));
 }
 
-/** Özet kaydedilince haber ver (ana sayfa kartı anında güncellensin) */
-export function onLastTripSaved(l: (s: TripSummary) => void): () => void {
+/** Son yolculuk özetini sil (ana sayfadaki kart kalkar) */
+export function clearLastTrip() {
+  saveRaw(KEY, '');
+  listeners.forEach((l) => l(null));
+}
+
+/** Özet kaydedilince ya da silinince haber ver (ana sayfa kartı anında güncellensin) */
+export function onLastTripSaved(l: (s: TripSummary | null) => void): () => void {
   listeners.add(l);
   return () => {
     listeners.delete(l);

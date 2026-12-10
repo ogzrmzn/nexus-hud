@@ -41,6 +41,8 @@ export interface NexusSettings {
   speedAlert: number;
   /** Hız uyarısında kısa uyarı sesi */
   alertSound: boolean;
+  /** Son yolculuk özeti kaydedilip ana sayfada gösterilsin mi */
+  tripSummary: boolean;
   /** Windshield ilk kullanım ipucu gösterildi mi */
   seenCamTip: boolean;
   /** Animasyon yoğunluğu (pil tasarrufu için "az") */
@@ -70,6 +72,7 @@ export const DEFAULT_NEXUS: NexusSettings = {
   brightness: 1,
   speedAlert: 0,
   alertSound: true,
+  tripSummary: true,
   seenCamTip: false,
   motion: 'tam',
   demo: false,

@@ -13,7 +13,7 @@ import { THEME_IDS, type NexusThemeId } from '@/features/nexus/settings';
 import { alpha, BRAND_BOOT, BRAND_UI, paletteFor, THEMES, windshieldPalette, type NexusPalette } from '@/features/nexus/themes';
 import { useNexus } from '@/features/nexus/useNexus';
 import { dayTimeLabel, distanceText, distUnitLabel, durationShort, toUnit, unitLabel } from '@/features/nexus/format';
-import { loadLastTrip, onLastTripSaved, type TripSummary } from '@/features/nexus/lastTrip';
+import { clearLastTrip, loadLastTrip, onLastTripSaved, type TripSummary } from '@/features/nexus/lastTrip';
 import { APP_BUILD } from '@/features/nexus/version';
 
 
@@ -224,15 +224,20 @@ export default function NexusStart() {
               </View>
               <NxIcon name="chevron-double-right" size={22} color={pal.primary} />
             </Pressable>
-            {lastTrip ? (
+            {lastTrip && nx.tripSummary ? (
               <View style={{ padding: 14, borderRadius: 10, borderWidth: 1, borderColor: alpha(pal.primary, 0.25), backgroundColor: pal.glass, gap: 10 }}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                   <NxLabel color={pal.primary} size={9} spacing={2}>
                     SON YOLCULUK
                   </NxLabel>
-                  <NxLabel color={pal.dim} size={9} spacing={1} style={{ textTransform: 'none' }}>
-                    {dayTimeLabel(lastTrip.endedAt)}
-                  </NxLabel>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                    <NxLabel color={pal.dim} size={9} spacing={1} style={{ textTransform: 'none' }}>
+                      {dayTimeLabel(lastTrip.endedAt)}
+                    </NxLabel>
+                    <Pressable onPress={clearLastTrip} hitSlop={12} accessibilityRole="button" accessibilityLabel="Son yolculuğu sil" style={({ pressed }) => ({ opacity: pressed ? 0.5 : 1 })}>
+                      <NxIcon name="close" size={18} color={pal.dim} />
+                    </Pressable>
+                  </View>
                 </View>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap', rowGap: 10 }}>
                   {[

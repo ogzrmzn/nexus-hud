@@ -54,13 +54,13 @@ export function NexusGpsProvider({ children }: { children: ReactNode }) {
   }, [enabled]);
 
   // Yolculuk özetini kaydet (demo yolculukları kaydedilmez)
-  const latest = useRef({ trip: gps.trip, maxKmh: gps.maxKmh, view: nx.lastView, theme: nx.theme, demo: nx.demo });
+  const latest = useRef({ trip: gps.trip, maxKmh: gps.maxKmh, view: nx.lastView, theme: nx.theme, demo: nx.demo, keep: nx.tripSummary });
   useEffect(() => {
-    latest.current = { trip: gps.trip, maxKmh: gps.maxKmh, view: nx.lastView, theme: nx.theme, demo: nx.demo };
-  }, [gps.trip, gps.maxKmh, nx.lastView, nx.theme, nx.demo]);
+    latest.current = { trip: gps.trip, maxKmh: gps.maxKmh, view: nx.lastView, theme: nx.theme, demo: nx.demo, keep: nx.tripSummary };
+  }, [gps.trip, gps.maxKmh, nx.lastView, nx.theme, nx.demo, nx.tripSummary]);
   const save = useCallback(() => {
     const l = latest.current;
-    if (l.demo) return;
+    if (l.demo || !l.keep) return;
     const s = summarize(l.trip, l.maxKmh, Date.now(), l.view, l.theme);
     if (s) saveLastTrip(s);
   }, []);
