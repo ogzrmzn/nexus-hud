@@ -10,7 +10,7 @@ import { NxNumber } from '@/components/nexus/NxNumber';
 import { HudButton, NxIcon, NxLabel } from '@/components/nexus/primitives';
 import { GAUGE_ASPECT, Gauge } from '@/components/nexus/Gauges';
 import { THEME_IDS, type NexusThemeId } from '@/features/nexus/settings';
-import { alpha, paletteFor, THEMES, type NexusPalette } from '@/features/nexus/themes';
+import { alpha, BRAND_BOOT, BRAND_UI, paletteFor, THEMES, type NexusPalette } from '@/features/nexus/themes';
 import { useNexus } from '@/features/nexus/useNexus';
 import { dayTimeLabel, distanceText, distUnitLabel, durationShort, toUnit, unitLabel } from '@/features/nexus/format';
 import { loadLastTrip, onLastTripSaved, type TripSummary } from '@/features/nexus/lastTrip';
@@ -117,7 +117,9 @@ function ThemeCard({
 
 /** Başlangıç: tek sayfada Windshield HUD ve tüm kokpit temaları */
 export default function NexusStart() {
-  const { upal: pal, pal: hudPal, wpal, nx, light, update } = useNexus();
+  const { pal: hudPal, wpal, nx, light, update } = useNexus();
+  // Ana sayfa, logo ve açılış sabit marka renginde kalır (tema/renk seçimi bunları değiştirmez)
+  const pal = BRAND_UI;
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const sysReduced = useReducedMotion();
@@ -317,7 +319,7 @@ export default function NexusStart() {
           </NxLabel>
         </ScrollView>
       ) : null}
-      {boot ? <BootSequence pal={hudPal} onDone={done} reduced={enterReduced} /> : null}
+      {boot ? <BootSequence pal={BRAND_BOOT} onDone={done} reduced={enterReduced} /> : null}
     </View>
   );
 }

@@ -275,3 +275,10 @@ export function alpha(hex: string, a: number): string {
     .padStart(2, '0');
   return hex + v;
 }
+
+/**
+ * Marka renkleri: açılış animasyonu, logo ve ana sayfa her zaman bu renklerle görünür.
+ * Seçilen tema, tema rengi ya da ışık ayarı bunları değiştirmez.
+ */
+export const BRAND_BOOT: NexusPalette = paletteFor(THEMES.nexus, 0, null);
+export const BRAND_UI: NexusPalette = uiPalette(paletteFor(THEMES.nexus, 1, null));
