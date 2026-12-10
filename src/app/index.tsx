@@ -1,5 +1,5 @@
 import { router, useFocusEffect, useIsFocused } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown, useReducedMotion } from 'react-native-reanimated';
@@ -10,7 +10,7 @@ import { NxNumber } from '@/components/nexus/NxNumber';
 import { HudButton, NxIcon, NxLabel } from '@/components/nexus/primitives';
 import { GAUGE_ASPECT, Gauge } from '@/components/nexus/Gauges';
 import { THEME_IDS, type NexusThemeId } from '@/features/nexus/settings';
-import { alpha, BRAND_BOOT, BRAND_UI, paletteFor, THEMES, type NexusPalette } from '@/features/nexus/themes';
+import { alpha, BRAND_BOOT, BRAND_UI, paletteFor, THEMES, windshieldPalette, type NexusPalette } from '@/features/nexus/themes';
 import { useNexus } from '@/features/nexus/useNexus';
 import { dayTimeLabel, distanceText, distUnitLabel, durationShort, toUnit, unitLabel } from '@/features/nexus/format';
 import { loadLastTrip, onLastTripSaved, type TripSummary } from '@/features/nexus/lastTrip';
@@ -117,7 +117,9 @@ function ThemeCard({
 
 /** Başlangıç: tek sayfada Windshield HUD ve tüm kokpit temaları */
 export default function NexusStart() {
-  const { pal: hudPal, wpal, nx, light, update } = useNexus();
+  const { nx, light, update } = useNexus();
+  // Tema kartları her zaman temaların kendi renkleriyle görünür (Tema rengi seçimi yalnızca sürüş ekranlarını etkiler)
+  const wpal = useMemo(() => windshieldPalette(THEMES.nexus, light, null), [light]);
   // Ana sayfa, logo ve açılış sabit marka renginde kalır (tema/renk seçimi bunları değiştirmez)
   const pal = BRAND_UI;
   const insets = useSafeAreaInsets();
@@ -292,7 +294,7 @@ export default function NexusStart() {
             />
             {THEME_IDS.map((id, i) => {
               const t = THEMES[id];
-              const tp = id === nx.theme ? hudPal : paletteFor(t, light, null);
+              const tp = paletteFor(t, light, null);
               const gw = Math.min(cardW - 24, 170 / GAUGE_ASPECT[t.gauge]);
               return (
                 <ThemeCard

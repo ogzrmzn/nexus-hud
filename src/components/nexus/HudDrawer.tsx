@@ -402,9 +402,10 @@ function AppearanceSection() {
 
       <Section title="TEMA RENGİ" hint="Halka, çizgi ve akışların ana rengi." pal={pal}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-          {[{ name: 'Tema', color: null as string | null }, ...ACCENTS].map((a) => {
-            const on = nx.accent === a.color;
-            const sw = a.color ?? THEMES[nx.theme].night.primary;
+          {ACCENTS.map((a) => {
+            // Seçili olan: kullanıcının seçtiği renk; seçim yoksa temanın kendi rengi (ör. Elektrik, Redline'da Kırmızı)
+            const current = (nx.accent ?? THEMES[nx.theme].night.primary).toUpperCase();
+            const on = current === a.color.toUpperCase();
             return (
               <Pressable
                 key={a.name}
@@ -417,15 +418,11 @@ function AppearanceSection() {
                   width: 38,
                   height: 38,
                   borderRadius: 19,
-                  backgroundColor: sw,
-                  borderWidth: on ? 3 : a.color ? 0 : 2,
+                  backgroundColor: a.color,
+                  borderWidth: on ? 3 : 0,
                   borderColor: pal.text,
-                  alignItems: 'center',
-                  justifyContent: 'center',
                 }}
-              >
-                {a.color ? null : <NxIcon name="palette-outline" size={16} color="#000" />}
-              </Pressable>
+              />
             );
           })}
         </View>
@@ -564,14 +561,11 @@ export function HudDrawer({ mode, open, onClose }: { mode: 'cam' | 'kokpit'; ope
             width: panelW + insets.right,
             // Yarı saydam cam panel
             backgroundColor: alpha(pal.bg, 0.8),
-            borderLeftWidth: 1,
-            borderColor: alpha(pal.primary, 0.45),
             paddingRight: insets.right,
           },
           panelStyle,
         ]}
       >
-        <View style={{ position: 'absolute', left: 0, top: 24, bottom: 24, width: 2, backgroundColor: pal.holo, opacity: 0.8 }} />
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingTop: insets.top + 12, paddingHorizontal: 16, paddingBottom: 8 }}>
           <View style={{ flex: 1 }}>
             <NxLabel color={pal.primary} size={9} spacing={2.5}>
