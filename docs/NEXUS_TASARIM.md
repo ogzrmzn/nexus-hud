@@ -1,6 +1,6 @@
 # NEXUS HUD — Tasarım ve Mimari
 
-Bu belge ürünün bugünkü hâlini (SÜRÜM 23) ve bu hâle getiren kararları özetler. İlk bölüm, prototipten
+Bu belge ürünün bugünkü hâlini (SÜRÜM 28) ve bu hâle getiren kararları özetler. İlk bölüm, prototipten
 önce yapılan konsept tartışmasıdır; sonraki bölümler kullanıcı geri bildirimleriyle şekillenen güncel ürünü anlatır.
 
 ## 1. Başlangıçtaki konsept tartışması (özet)
@@ -30,9 +30,9 @@ Ana sayfa karmaşık bir menü değil; en üstte **Devam et** (son kullanılan t
 | Neon Highway | Dijital kokpit | Perspektifli yol, dolan yol kenarları, büyük eğik rakam | Size doğru akan yol çizgileri ve şerit |
 | Quantum | Dijital kokpit | 270° yörünge yayı ve parçacık | Yavaşça dönen holografik yörünge |
 | Holosphere | Dijital kokpit | Sade hologram küre, dolan ekvator halkası | Yavaşça dönen boylamlar |
-| Redline | Dijital kokpit | Kokpit kabuğu içinde üç sıralı LED kemer (uçta beyaz LED, kırmızı bölgede uzayan dış sıra), eğik rakam | Kırmızı ufuk zemininde size doğru akan çizgiler |
+| Redline | Dijital kokpit | Kokpit kabuğu içinde üç sıralı LED kemer (uçta beyaz LED, son bölgede uzayan dış sıra), eğik rakam | Işıklı ufuk zemininde size doğru akan çizgiler (araç dururken durur) |
 
-- **Tek ana renk:** İlk açılışta tüm temalar (kimliği kırmızı olan Redline dışında) uygulamanın elektrik mavisiyle gelir; temalar şekil, akış ve
+- **Tek ana renk:** İlk açılışta tüm temalar uygulamanın elektrik mavisiyle gelir; temalar şekil, akış ve
   ikincil ışıklarla ayrışır. Panelden *Tema rengi* ve ayrıca yalnızca rakam için *Hız rengi* seçilebilir.
 - **Ortak yerleşim (kokpit):** Hız ortada ve olabildiğince büyük; süre + mesafe solda, ortalama + maksimum
   hız ve pusula sağda. Sütunlar eşit genişlikte (gösterge hep tam ortada); bilgi kapatılınca sütun kalkar.

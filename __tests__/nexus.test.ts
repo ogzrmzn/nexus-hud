@@ -145,9 +145,9 @@ describe('Işık: güneş saatleri', () => {
 });
 
 describe('Ortak ana renk', () => {
-  it('ilk açılışta tüm temalar aynı ana renkle gelir (Redline bilinçli istisna: kırmızı)', () => {
+  it('ilk açılışta tüm temalar aynı ana renkle gelir', () => {
     const { APP_PRIMARY } = jest.requireActual('@/features/nexus/themes');
-    for (const t of THEME_IDS.filter((x) => x !== 'redline')) {
+    for (const t of THEME_IDS) {
       expect(THEMES[t].night.primary).toBe(APP_PRIMARY.night);
       expect(THEMES[t].day.primary).toBe(APP_PRIMARY.day);
     }

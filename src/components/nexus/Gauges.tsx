@@ -563,13 +563,13 @@ const RoadGauge = memo(function RoadGauge({ speed, max, width, pal, glyph, unit,
 });
 
 // ---------------------------------------------------------------------------
-// 8) Redline — LED kemer + kırmızı ufuk zemini
+// 8) Redline — LED kemer + ışıklı ufuk zemini
 // ---------------------------------------------------------------------------
 const RL_C = [50, 44] as const;
 const RL_N = 28;
 const RL_A0 = 190;
 const RL_SPAN = 160;
-/** Her dilim 3 hücre: içten dışa; dış hücre kırmızı bölgede uzar (devir saati hissi) */
+/** Her dilim 3 hücre: içten dışa; dış hücre son bölgede uzar (devir saati hissi) */
 const RL_ROWS = [
   [25.5, 28.4],
   [29.1, 32],

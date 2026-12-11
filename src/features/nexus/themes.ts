@@ -125,12 +125,11 @@ export const THEMES: Record<NexusThemeId, NexusTheme> = {
   redline: {
     id: 'redline',
     name: 'Redline',
-    tagline: 'Üç sıralı LED kemer · kırmızı ufuk zemini · eğik rakam',
+    tagline: 'Üç sıralı LED kemer · ışıklı ufuk zemini · eğik rakam',
     gauge: 'redline',
     glyph: 'italic',
-    // Tek bilinçli istisna: kimliği kırmızı. Panelden 'Tema rengi' seçilirse o renge döner.
-    night: { ...base, bg: '#0A0204', text: '#FFFFFF', primary: '#FF2E3F', secondary: '#FF8A3D', holo: '#FF2E3F', dim: '#7A4A50', glass: 'rgba(255,46,63,0.07)' },
-    day: { ...base, bg: '#140508', text: '#FFFFFF', primary: '#FF4A58', secondary: '#FFA05C', holo: '#FF4A58', dim: '#B4878C', glass: 'rgba(255,74,88,0.12)' },
+    night: { ...base, bg: '#020409', text: '#E8FBFF', primary: APP_PRIMARY.night, secondary: '#19F5D0', holo: '#9B6BFF', dim: '#4A6478', glass: 'rgba(34,211,255,0.06)' },
+    day: { ...base, bg: '#050A12', text: '#FFFFFF', primary: APP_PRIMARY.day, secondary: '#3DFFE0', holo: '#B795FF', dim: '#7E98AC', glass: 'rgba(79,227,255,0.10)' },
   },
 };
 
