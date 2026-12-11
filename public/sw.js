@@ -9,7 +9,7 @@
  *
  * Yeni sürümde CACHE adı değişir; eski önbellekler temizlenir.
  */
-const CACHE = 'nexus-hud-v28';
+const CACHE = 'nexus-hud-v29';
 const SHELL = ['/', '/manifest.json', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png'];
 
 /** Sayfadaki uygulama dosyalarını (JS/CSS) bul: ilk açılışta da önbelleğe girsinler */
