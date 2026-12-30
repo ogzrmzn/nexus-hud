@@ -106,7 +106,14 @@ export default function Cockpit() {
 
   // Gösterge ortası: bağlantı durumuna göre
   const centerFor = (gw: number): ReactNode => {
-    if (gps.status === 'izin' || gps.status === 'araniyor') return <GpsScan size={gw * 0.34} pal={pal} title={st.title} detail={st.detail} reduced={reduced} />;
+    if (gps.status === 'araniyor') return <GpsScan size={gw * 0.34} pal={pal} title={st.title} detail={st.detail} reduced={reduced} />;
+    if (gps.status === 'izin')
+      return (
+        <View style={{ alignItems: 'center', gap: 10 }}>
+          <GpsScan size={gw * 0.26} pal={pal} title={st.title} detail={st.detail} reduced={reduced} />
+          <HudButton icon="crosshairs-gps" pal={pal} label={t('İZİN VER', 'ALLOW')} active onPress={gps.retry} />
+        </View>
+      );
     if (gps.status === 'reddedildi' || gps.status === 'servis-kapali')
       return (
         <View style={{ alignItems: 'center', gap: 10, maxWidth: gw * 0.6 }}>
@@ -117,7 +124,7 @@ export default function Cockpit() {
           <NxLabel color={pal.dim} size={9.5} spacing={1} numberOfLines={0} style={{ textAlign: 'center' }}>
             {st.detail}
           </NxLabel>
-          <HudButton icon="crosshairs-gps" pal={pal} label={gps.status === 'reddedildi' ? t('İZİN VER', 'ALLOW') : t('TEKRAR DENE', 'TRY AGAIN')} active onPress={gps.retry} />
+          <HudButton icon="crosshairs-gps" pal={pal} label={gps.status === 'servis-kapali' ? t('TEKRAR DENE', 'TRY AGAIN') : t('İZİN VER', 'ALLOW')} active onPress={gps.retry} />
         </View>
       );
     return undefined;

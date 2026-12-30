@@ -67,7 +67,7 @@ export default function Windshield() {
   const color = speed == null ? pal.dim : over ? pal.danger : (nx.speedColor ?? pal.primary);
   const fixed = gps.lastFixAt != null;
 
-  const needsAction = gps.status === 'reddedildi' || gps.status === 'servis-kapali';
+  const needsAction = gps.status === 'reddedildi' || gps.status === 'servis-kapali' || gps.status === 'izin';
   const flip = !nx.mirror ? [] : nx.mirrorAxis === 'ust' ? [{ scaleY: -1 }] : [{ scaleX: -1 }];
 
   return (
@@ -87,7 +87,7 @@ export default function Windshield() {
         />
         {needsAction ? (
           <View style={{ alignItems: 'center', gap: 6, marginTop: 8 }}>
-            <HudButton icon="crosshairs-gps" pal={pal} label={gps.status === 'reddedildi' ? t('İZİN VER', 'ALLOW') : t('TEKRAR DENE', 'TRY AGAIN')} active onPress={gps.retry} />
+            <HudButton icon="crosshairs-gps" pal={pal} label={gps.status === 'servis-kapali' ? t('TEKRAR DENE', 'TRY AGAIN') : t('İZİN VER', 'ALLOW')} active onPress={gps.retry} />
             <NxLabel color={pal.dim} size={9.5} spacing={1} numberOfLines={0} style={{ textAlign: 'center', maxWidth: 420, paddingHorizontal: 16 }}>
               {statusInfo.detail}
             </NxLabel>

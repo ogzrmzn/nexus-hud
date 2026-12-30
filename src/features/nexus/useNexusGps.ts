@@ -253,6 +253,8 @@ export function useNexusGps({ demo, compass, enabled = true, tickMs = 1000 }: { 
       Linking.openSettings().catch(() => {});
       return;
     }
+    // Kullanıcı elle istedi: takılı kalmış eski istek yerine yenisi açılsın
+    pendingPermission = null;
     setAttempt((a) => a + 1);
   }, [base]);
 
