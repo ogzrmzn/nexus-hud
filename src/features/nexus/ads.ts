@@ -11,7 +11,7 @@
  * app.json'daki react-native-google-mobile-ads eklentisinde androidAppId de gerçek kimlikle değiştirilmelidir.
  */
 export const ADMOB_APP_OPEN_UNIT = {
-  android: '',
+  android: 'ca-app-pub-7370058775829604/7302178313',
   ios: '',
 };
 

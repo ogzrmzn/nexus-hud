@@ -118,5 +118,5 @@ Uygulama kodu incelenerek hazırlandı.
 
 1. **Google Play APK değil AAB ister.** Mağaza için `production` profilinde AAB derlemesi yapılır (`eas build -p android --profile production`).
 2. **Kapalı test:** Yeni kişisel geliştirici hesaplarında üretime çıkmadan önce **en az 12 test kullanıcısıyla 14 gün kapalı test** gerekir. Aracım ile aynı test grubu kullanılabilir.
-3. **AdMob:** AdMob'da NEXUS HUD için ayrı uygulama ve "Uygulama açılışı" reklam birimi açılmalı. Kimlikler `app.json` (`androidAppId`) ve `src/features/nexus/ads.ts` (`ADMOB_APP_OPEN_UNIT.android`) içine yazılır. Şu an Google'ın deneme uygulama kimliği var; **mağazaya yüklenecek AAB'den önce gerçek kimlik yazılmalı.**
+3. **AdMob:** AdMob'da NEXUS HUD için ayrı uygulama ve "Uygulama açılışı" reklam birimi açılmalı. Kimlikler `app.json` (`androidAppId`) ve `src/features/nexus/ads.ts` (`ADMOB_APP_OPEN_UNIT.android`) içine yazılır. Android gerçek kimlikleri yazıldı (uygulama `~1873069309`, açılış birimi `/7302178313`). iOS için henüz yok.
 4. **Test kullanıcılarına:** Reklamlara tıklamamalarını söyleyin (sahte tıklama AdMob hesabını kapattırabilir).
