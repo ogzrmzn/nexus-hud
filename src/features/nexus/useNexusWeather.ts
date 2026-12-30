@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
+import { t } from './i18n';
 
 export interface NexusWeather {
   temp: number;
@@ -9,20 +10,20 @@ export interface NexusWeather {
 
 /** MET Norway sembol kodu (ör. "rain", "lightsnowshowers_day") → kısa açıklama ve simge (MaterialCommunityIcons) */
 export function weatherInfo(symbol: string | null): { text: string; icon: string } {
-  if (!symbol) return { text: 'Bilinmiyor', icon: 'weather-cloudy-alert' };
+  if (!symbol) return { text: t('Bilinmiyor', 'Unknown'), icon: 'weather-cloudy-alert' };
   const s = symbol.replace(/_(day|night|polartwilight)$/, '');
-  if (s.includes('thunder')) return { text: 'Gök gürültülü', icon: 'weather-lightning-rainy' };
-  if (s.includes('sleet')) return { text: 'Karla karışık yağmur', icon: 'weather-snowy-rainy' };
-  if (s.includes('snowshowers')) return { text: 'Kar sağanağı', icon: 'weather-snowy-heavy' };
-  if (s.includes('snow')) return { text: 'Karlı', icon: 'weather-snowy' };
-  if (s.includes('rainshowers')) return { text: 'Sağanak', icon: 'weather-pouring' };
-  if (s === 'lightrain') return { text: 'Çisenti', icon: 'weather-rainy' };
-  if (s.includes('rain')) return { text: 'Yağmurlu', icon: 'weather-pouring' };
-  if (s === 'fog') return { text: 'Sisli', icon: 'weather-fog' };
-  if (s === 'cloudy') return { text: 'Bulutlu', icon: 'weather-cloudy' };
-  if (s === 'partlycloudy' || s === 'fair') return { text: 'Parçalı bulutlu', icon: 'weather-partly-cloudy' };
-  if (s === 'clearsky') return { text: 'Açık', icon: 'weather-sunny' };
-  return { text: 'Bulutlu', icon: 'weather-cloudy' };
+  if (s.includes('thunder')) return { text: t('Gök gürültülü', 'Thunder'), icon: 'weather-lightning-rainy' };
+  if (s.includes('sleet')) return { text: t('Karla karışık yağmur', 'Sleet'), icon: 'weather-snowy-rainy' };
+  if (s.includes('snowshowers')) return { text: t('Kar sağanağı', 'Snow showers'), icon: 'weather-snowy-heavy' };
+  if (s.includes('snow')) return { text: t('Karlı', 'Snow'), icon: 'weather-snowy' };
+  if (s.includes('rainshowers')) return { text: t('Sağanak', 'Showers'), icon: 'weather-pouring' };
+  if (s === 'lightrain') return { text: t('Çisenti', 'Drizzle'), icon: 'weather-rainy' };
+  if (s.includes('rain')) return { text: t('Yağmurlu', 'Rain'), icon: 'weather-pouring' };
+  if (s === 'fog') return { text: t('Sisli', 'Fog'), icon: 'weather-fog' };
+  if (s === 'cloudy') return { text: t('Bulutlu', 'Cloudy'), icon: 'weather-cloudy' };
+  if (s === 'partlycloudy' || s === 'fair') return { text: t('Parçalı bulutlu', 'Partly cloudy'), icon: 'weather-partly-cloudy' };
+  if (s === 'clearsky') return { text: t('Açık', 'Clear'), icon: 'weather-sunny' };
+  return { text: t('Bulutlu', 'Cloudy'), icon: 'weather-cloudy' };
 }
 
 /**

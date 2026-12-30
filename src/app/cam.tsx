@@ -13,8 +13,9 @@ import { alpha } from '@/features/nexus/themes';
 import { useHudSystem } from '@/features/nexus/useHudSystem';
 import { useNexus } from '@/features/nexus/useNexus';
 import { useDriveGps } from '@/features/nexus/GpsProvider';
-import { STATUS_TEXT } from '@/features/nexus/useNexusGps';
+import { statusText } from '@/features/nexus/useNexusGps';
 import { useSpeedAlert } from '@/features/nexus/useSpeedAlert';
+import { t } from '@/features/nexus/i18n';
 
 
 /**
@@ -32,7 +33,7 @@ export default function Windshield() {
 
   const speed = gps.speedKmh == null ? null : Math.round(toUnit(gps.speedKmh, nx.unit));
   const over = nx.speedAlert > 0 && speed != null && speed > nx.speedAlert;
-  const statusInfo = STATUS_TEXT[gps.status];
+  const statusInfo = statusText(gps.status);
   const showClock = nx.widgets.clock;
   const showDist = nx.widgets.distance;
   const showTime = nx.widgets.tripTime;
@@ -86,7 +87,7 @@ export default function Windshield() {
         />
         {needsAction ? (
           <View style={{ alignItems: 'center', gap: 6, marginTop: 8 }}>
-            <HudButton icon="crosshairs-gps" pal={pal} label={gps.status === 'reddedildi' ? 'İZİN VER' : 'TEKRAR DENE'} active onPress={gps.retry} />
+            <HudButton icon="crosshairs-gps" pal={pal} label={gps.status === 'reddedildi' ? t('İZİN VER', 'ALLOW') : t('TEKRAR DENE', 'TRY AGAIN')} active onPress={gps.retry} />
             <NxLabel color={pal.dim} size={9.5} spacing={1} numberOfLines={0} style={{ textAlign: 'center', maxWidth: 420, paddingHorizontal: 16 }}>
               {statusInfo.detail}
             </NxLabel>
@@ -152,24 +153,24 @@ export default function Windshield() {
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
               <NxIcon name="car-windshield-outline" size={24} color={upal.primary} />
               <NxLabel color={upal.text} size={14} spacing={2.5} weight="800">
-                CAMA YANSITMA
+                {t('CAMA YANSITMA', 'WINDSHIELD REFLECTION')}
               </NxLabel>
             </View>
             {[
-              'Telefonu ekranı yukarı bakacak şekilde gösterge paneline, ön camın altına yatırın.',
-              'Gece ya da gölgede yansıma en net görünür.',
-              'Camdaki yazı ters okunuyorsa PANEL → Cama yansıt bölümünden diğer kenarı seçin.',
-            ].map((t, i) => (
+              t('Telefonu ekranı yukarı bakacak şekilde gösterge paneline, ön camın altına yatırın.', 'Lay the phone screen-up on the dashboard, just below the windshield.'),
+              t('Gece ya da gölgede yansıma en net görünür.', 'The reflection is clearest at night or in shade.'),
+              t('Camdaki yazı ters okunuyorsa PANEL → Cama yansıt bölümünden diğer kenarı seçin.', 'If the text reads backwards on the glass, choose the other edge under PANEL → Mirror to windshield.'),
+            ].map((tip, i) => (
               <View key={i} style={{ flexDirection: 'row', gap: 10 }}>
                 <NxLabel color={upal.primary} size={13} spacing={0} weight="800" style={{ lineHeight: 20 }}>
                   {`${i + 1}.`}
                 </NxLabel>
                 <NxLabel color={upal.text} size={13} spacing={0.2} numberOfLines={0} style={{ flex: 1, textTransform: 'none', lineHeight: 20 }}>
-                  {t}
+                  {tip}
                 </NxLabel>
               </View>
             ))}
-            <HudButton icon="check" label="ANLADIM" pal={upal} active onPress={() => update({ seenCamTip: true })} />
+            <HudButton icon="check" label={t('ANLADIM', 'GOT IT')} pal={upal} active onPress={() => update({ seenCamTip: true })} />
           </View>
         </View>
       ) : null}

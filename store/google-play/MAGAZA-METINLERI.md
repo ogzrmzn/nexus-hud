@@ -61,6 +61,9 @@ NEXUS HUD, telefonunuzu aracınız için fütüristik bir hız göstergesine dö
 • GPS sinyali yoksa ya da yetersizse sahte değer yerine "--" gösterilir
 • Hız, navigasyon uygulamalarında olduğu gibi yeni ölçümle anında değişir
 
+🌍 DİL
+• Türkçe ve İngilizce; telefonun dilini izler ya da ayarlardan seçilir
+
 🔒 GİZLİLİK
 • Üyelik yok; hız, konum ve yolculuk bilgileriniz yalnızca telefonunuzda işlenir
 • Konum yalnızca uygulama açıkken kullanılır, arka planda alınmaz
@@ -120,3 +123,74 @@ Uygulama kodu incelenerek hazırlandı.
 2. **Kapalı test:** Yeni kişisel geliştirici hesaplarında üretime çıkmadan önce **en az 12 test kullanıcısıyla 14 gün kapalı test** gerekir. Aracım ile aynı test grubu kullanılabilir.
 3. **AdMob:** AdMob'da NEXUS HUD için ayrı uygulama ve "Uygulama açılışı" reklam birimi açılmalı. Kimlikler `app.json` (`androidAppId`) ve `src/features/nexus/ads.ts` (`ADMOB_APP_OPEN_UNIT.android`) içine yazılır. Android gerçek kimlikleri yazıldı (uygulama `~1873069309`, açılış birimi `/7302178313`). iOS için henüz yok.
 4. **Test kullanıcılarına:** Reklamlara tıklamamalarını söyleyin (sahte tıklama AdMob hesabını kapattırabilir).
+
+---
+
+# İngilizce mağaza girişi (en-US / en-GB)
+
+Play Console → **Ana mağaza girişi** → **Çevirileri yönet** → **Kendi çevirilerimi ekle** → English (United States) ve English (United Kingdom). Görseller Türkçe ile aynı kalabilir.
+
+## App name (max 30)
+
+```
+NEXUS HUD – GPS Speedometer
+```
+
+## Short description (max 80)
+
+```
+Reflect your speed on the windshield: GPS speedometer, HUD and 8 cockpit themes.
+```
+
+## Full description (max 4000)
+
+```
+NEXUS HUD turns your phone into a futuristic speedometer for your car. Speed is measured in real time by the phone's GPS. Reflect it on the windshield as a head-up display, or use it as a digital cockpit on the phone screen. No account needed — your data stays on your phone.
+
+🚘 WINDSHIELD HUD
+• Lay the phone screen-up on the dashboard and your speed reflects on the windshield
+• Mirrored image that reads correctly on the glass; one tap switches the edge if it reads backwards
+• Big, bold digits and a clean display you can read at a glance
+• Soft, glare-free colours at night
+
+🌌 8 DIGITAL COCKPIT THEMES
+• NEXUS Original, Hyperdrive, Lightspeed, Nova Drive, Neon Highway, Quantum, Holosphere and Redline
+• Light and road effects that flow with your speed: calm when slow, livelier as you accelerate
+• Animations stop when the car stops, to save battery and reduce heat
+• Choose theme colour and speed digit colour, gauge size, km/h or mph
+
+📊 TRIP INFO
+• Trip time, distance, average and top speed
+• Compass and heading
+• Summary of your last trip on the home screen (delete or turn off any time)
+• The trip continues seamlessly when switching between Windshield and cockpit themes
+
+🔔 SPEED ALERT
+• The display turns red when you exceed your chosen speed
+• A short, soft alert tone and vibration (sound can be turned off)
+
+☀️ DAY / NIGHT
+• Day, night or automatic by sunrise and sunset
+• Brightness control, screen stays on while driving
+• Landscape and portrait; the screen locks to the chosen orientation
+
+🎯 HONEST SPEED
+• Shows "--" instead of a fake value when GPS is missing or weak
+• Speed updates instantly with each new reading, like navigation apps
+
+🌍 LANGUAGES
+• English and Turkish; follows your phone language or choose in settings
+
+🔒 PRIVACY
+• No account; speed, location and trip data are processed only on your phone
+• Location is used only while the app is open, never in the background
+
+💚 FREE
+• NEXUS HUD is free and supported by ads
+• An ad is shown only on the home screen when the app opens; never on driving screens
+• No in-app purchases or subscriptions
+
+⚠️ NEXUS HUD is an auxiliary display and does not replace your vehicle's official speedometer. Only adjust the app while stopped and always follow traffic rules.
+
+Weather data (optional): MET Norway (CC BY 4.0)
+```

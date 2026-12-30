@@ -3,6 +3,7 @@ import type { ComponentProps, ReactNode } from 'react';
 import { Platform, Pressable, Text, View, type StyleProp, type TextStyle } from 'react-native';
 import { alpha, type GlyphStyle, type NexusPalette } from '@/features/nexus/themes';
 import { NxNumber } from './NxNumber';
+import { t } from '@/features/nexus/i18n';
 
 /** HUD etiket yazısı: dar, geniş aralıklı, büyük harf */
 export const LABEL_FONT = Platform.select({ ios: 'Menlo', android: 'monospace', default: 'ui-monospace, Menlo, monospace' });
@@ -223,13 +224,13 @@ export function Stepper({ value, onMinus, onPlus, pal, minusDisabled, plusDisabl
   );
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-      {btn('minus', onMinus, minusDisabled, 'Azalt')}
+      {btn('minus', onMinus, minusDisabled, t('Azalt', 'Decrease'))}
       <View style={{ flex: 1, height: 48, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: alpha(pal.primary, 0.25), backgroundColor: pal.glass, borderRadius: 4 }}>
         <NxLabel color={pal.text} size={15} spacing={2} weight="800">
           {value}
         </NxLabel>
       </View>
-      {btn('plus', onPlus, plusDisabled, 'Artır')}
+      {btn('plus', onPlus, plusDisabled, t('Artır', 'Increase'))}
     </View>
   );
 }
@@ -272,7 +273,7 @@ export function OptionCards<T extends string>({ options, value, onChange, pal }:
 export function LimitSign({ limit, over, size, pal }: { limit: number; over: boolean; size: number; pal: NexusPalette }) {
   return (
     <View
-      accessibilityLabel={`Hız uyarısı ${limit}`}
+      accessibilityLabel={`${t('Hız uyarısı', 'Speed alert')} ${limit}`}
       style={{
         width: size,
         height: size,

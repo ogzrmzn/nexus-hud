@@ -3,6 +3,8 @@
  * eksik/eski alanlar her okumada varsayılanlarla tamamlanır.
  */
 
+import type { LangSetting } from './i18n';
+
 export type NexusThemeId = 'nexus' | 'quantum' | 'hyperdrive' | 'lightspeed' | 'nova' | 'neon' | 'holo' | 'redline';
 export type Orientation = 'yatay' | 'dikey';
 /** Cam modunda aynalama: telefonun hangi kenarı cama bakıyor */
@@ -51,6 +53,8 @@ export interface NexusSettings {
   demo: boolean;
   /** Son bilinen konum (yaklaşık; güneşe göre ışık için) */
   lastPos: { lat: number; lon: number } | null;
+  /** Arayüz dili; 'oto' = telefonun dili */
+  lang: LangSetting;
   /** Son açılan ekran (ana sayfada işaretlenir) */
   lastView: 'cam' | 'kokpit';
 }
@@ -78,6 +82,7 @@ export const DEFAULT_NEXUS: NexusSettings = {
   demo: false,
   lastView: 'cam',
   lastPos: null,
+  lang: 'oto',
 };
 
 export const THEME_IDS: NexusThemeId[] = ['nexus', 'hyperdrive', 'lightspeed', 'nova', 'neon', 'quantum', 'holo', 'redline'];
@@ -99,6 +104,7 @@ export function resolveNexus(raw: unknown): NexusSettings {
   if (out.motion !== 'az') out.motion = 'tam';
   out.speedAlert = Math.min(ALERT_MAX, Math.max(0, Math.round(Number(out.speedAlert) || 0)));
   if (out.speedColor !== null && !/^#[0-9A-Fa-f]{6}$/.test(String(out.speedColor))) out.speedColor = '#FFFFFF';
+  if (out.lang !== 'tr' && out.lang !== 'en') out.lang = 'oto';
   if (out.lastView !== 'kokpit') out.lastView = 'cam';
   const lp = out.lastPos as { lat?: unknown; lon?: unknown } | null;
   if (!lp || typeof lp.lat !== 'number' || typeof lp.lon !== 'number') out.lastPos = null;

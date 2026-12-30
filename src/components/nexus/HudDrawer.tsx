@@ -5,13 +5,14 @@ import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from '
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { unitLabel } from '@/features/nexus/format';
 import { ALERT_MAX, ALERT_STEP, DEFAULT_NEXUS, THEME_IDS, type DayNight, type Orientation, type WidgetKey } from '@/features/nexus/settings';
-import { ACCENTS, alpha, SPEED_COLORS, THEMES, type NexusPalette } from '@/features/nexus/themes';
+import { ACCENTS, alpha, colorName, SPEED_COLORS, THEMES, type NexusPalette } from '@/features/nexus/themes';
 import { isFullscreen, lockOrientationWeb, toggleFullscreen } from '@/features/nexus/useHudSystem';
 import { hhmm } from '@/features/nexus/sun';
 import { useNexus } from '@/features/nexus/useNexus';
 import { clearLastTrip } from '@/features/nexus/lastTrip';
 import { playAlertSound } from '@/features/nexus/useSpeedAlert';
-import { APP_BUILD } from '@/features/nexus/version';
+import { appBuildLabel } from '@/features/nexus/version';
+import { getLang, t, type LangSetting } from '@/features/nexus/i18n';
 import { HudButton, NxIcon, NxLabel, NxSwitch, OptionCards, Segmented, Stepper } from './primitives';
 
 const BRIGHT_STEPS = [0.1, 0.25, 0.5, 0.75, 1];
@@ -22,25 +23,25 @@ export type PanelTab = 'surus' | 'gorunum' | 'sistem';
 let lastTab: PanelTab = 'surus';
 const lastScroll: Record<PanelTab, number> = { surus: 0, gorunum: 0, sistem: 0 };
 
-const TABS: { id: PanelTab; label: string; icon: string }[] = [
-  { id: 'surus', label: 'SÜRÜŞ', icon: 'steering' },
-  { id: 'gorunum', label: 'GÖRÜNÜM', icon: 'palette-outline' },
-  { id: 'sistem', label: 'SİSTEM', icon: 'cog-outline' },
+const tabs = (): { id: PanelTab; label: string; icon: string }[] => [
+  { id: 'surus', label: t('SÜRÜŞ', 'DRIVE'), icon: 'steering' },
+  { id: 'gorunum', label: t('GÖRÜNÜM', 'DISPLAY'), icon: 'palette-outline' },
+  { id: 'sistem', label: t('SİSTEM', 'SYSTEM'), icon: 'cog-outline' },
 ];
 
 /** Panel ve Ayarlar sayfası için sekme çubuğu */
 export function PanelTabs({ tab, onChange, pal }: { tab: PanelTab; onChange: (t: PanelTab) => void; pal: NexusPalette }) {
   return (
     <View style={{ flexDirection: 'row', gap: 6 }}>
-      {TABS.map((t) => {
-        const on = t.id === tab;
+      {tabs().map((tb) => {
+        const on = tb.id === tab;
         return (
           <Pressable
-            key={t.id}
-            onPress={() => onChange(t.id)}
+            key={tb.id}
+            onPress={() => onChange(tb.id)}
             accessibilityRole="tab"
             accessibilityState={{ selected: on }}
-            accessibilityLabel={t.label}
+            accessibilityLabel={tb.label}
             style={{
               flex: 1,
               flexDirection: 'row',
@@ -54,9 +55,9 @@ export function PanelTabs({ tab, onChange, pal }: { tab: PanelTab; onChange: (t:
               backgroundColor: on ? alpha(pal.primary, 0.2) : pal.glass,
             }}
           >
-            <NxIcon name={t.icon} size={15} color={on ? pal.primary : pal.dim} />
+            <NxIcon name={tb.icon} size={15} color={on ? pal.primary : pal.dim} />
             <NxLabel color={on ? pal.primary : pal.text} size={9.5} spacing={1.2}>
-              {t.label}
+              {tb.label}
             </NxLabel>
           </Pressable>
         );
@@ -75,15 +76,15 @@ export function usePanelTab(): [PanelTab, (t: PanelTab) => void] {
   return [tab, set];
 }
 
-const WIDGETS: [WidgetKey, string][] = [
-  ['clock', 'Saat'],
-  ['tripTime', 'Yolculuk süresi'],
-  ['distance', 'Kat edilen mesafe'],
-  ['avg', 'Ortalama hız (kokpit)'],
-  ['max', 'Maksimum hız (kokpit)'],
-  ['compass', 'Pusula / yön (kokpit)'],
-  ['gps', 'GPS sinyali'],
-  ['weather', 'Hava durumu (kokpit, internet)'],
+const widgets = (): [WidgetKey, string][] => [
+  ['clock', t('Saat', 'Clock')],
+  ['tripTime', t('Yolculuk süresi', 'Trip time')],
+  ['distance', t('Kat edilen mesafe', 'Distance travelled')],
+  ['avg', t('Ortalama hız (kokpit)', 'Average speed (cockpit)')],
+  ['max', t('Maksimum hız (kokpit)', 'Top speed (cockpit)')],
+  ['compass', t('Pusula / yön (kokpit)', 'Compass / heading (cockpit)')],
+  ['gps', t('GPS sinyali', 'GPS signal')],
+  ['weather', t('Hava durumu (kokpit, internet)', 'Weather (cockpit, internet)')],
 ];
 
 /**
@@ -136,7 +137,7 @@ function SwitchRow({ label, hint, value, onChange, pal }: { label: string; hint?
 export function ControlContent({ mode, tab, onNavigate }: { mode?: 'cam' | 'kokpit'; tab: PanelTab; onNavigate?: () => void }) {
   const { nx, upal: pal, update } = useNexus();
   const web = Platform.OS === 'web';
-  const alertTxt = nx.speedAlert === 0 ? 'KAPALI' : `${nx.speedAlert} ${unitLabel(nx.unit)}`;
+  const alertTxt = nx.speedAlert === 0 ? t('KAPALI', 'OFF') : `${nx.speedAlert} ${unitLabel(nx.unit)}`;
   const bIdx = nx.brightness == null ? -1 : BRIGHT_STEPS.findIndex((v) => Math.abs(v - nx.brightness!) < 0.01);
   const stepBright = (d: number) => {
     // -1 = sistem parlaklığı; ardından %10 … %100
@@ -144,7 +145,7 @@ export function ControlContent({ mode, tab, onNavigate }: { mode?: 'cam' | 'kokp
     const i = Math.min(BRIGHT_STEPS.length - 1, Math.max(-1, cur + d));
     update({ brightness: i < 0 ? null : BRIGHT_STEPS[i] });
   };
-  const brightTxt = nx.brightness == null ? (web ? 'KARARTMA YOK' : 'SİSTEM') : `%${Math.round(nx.brightness * 100)}`;
+  const brightTxt = nx.brightness == null ? (web ? t('KARARTMA YOK', 'NO DIMMING') : t('SİSTEM', 'SYSTEM')) : getLang() === 'en' ? `${Math.round(nx.brightness * 100)}%` : `%${Math.round(nx.brightness * 100)}`;
   const orientRow = (label: string, value: Orientation, set: (o: Orientation) => void) => (
     <View style={{ gap: 6 }}>
       {label ? (
@@ -157,8 +158,8 @@ export function ControlContent({ mode, tab, onNavigate }: { mode?: 'cam' | 'kokp
         value={value}
         onChange={set}
         options={[
-          { value: 'yatay', label: 'YATAY', icon: 'phone-rotate-landscape' },
-          { value: 'dikey', label: 'DİKEY', icon: 'phone-rotate-portrait' },
+          { value: 'yatay', label: t('YATAY', 'LANDSCAPE'), icon: 'phone-rotate-landscape' },
+          { value: 'dikey', label: t('DİKEY', 'PORTRAIT'), icon: 'phone-rotate-portrait' },
         ]}
       />
     </View>
@@ -177,8 +178,8 @@ export function ControlContent({ mode, tab, onNavigate }: { mode?: 'cam' | 'kokp
         onChange={set}
         options={[
           { value: 'normal', label: 'NORMAL' },
-          { value: 'ust', label: 'ÜST KENAR CAMA' },
-          { value: 'alt', label: 'ALT KENAR CAMA' },
+          { value: 'ust', label: t('ÜST KENAR CAMA', 'TOP EDGE TO GLASS') },
+          { value: 'alt', label: t('ALT KENAR CAMA', 'BOTTOM EDGE TO GLASS') },
         ]}
       />
     </View>
@@ -189,7 +190,7 @@ export function ControlContent({ mode, tab, onNavigate }: { mode?: 'cam' | 'kokp
 
   return (
     <>
-      <Section title="TEMA" hint={mode ? 'Temaya dokunun; ekran hemen o temaya geçer.' : 'Temaya dokunun; o tema açılır.'} pal={pal}>
+      <Section title={t('TEMA', 'THEME')} hint={mode ? t('Temaya dokunun; ekran hemen o temaya geçer.', 'Tap a theme; the screen switches to it right away.') : t('Temaya dokunun; o tema açılır.', 'Tap a theme to open it.')} pal={pal}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {(['windshield', ...THEME_IDS] as const).map((id) => {
             const isCam = id === 'windshield';
@@ -238,7 +239,7 @@ export function ControlContent({ mode, tab, onNavigate }: { mode?: 'cam' | 'kokp
                     {name}
                   </NxLabel>
                   <NxLabel color={pal.dim} size={7.5} spacing={1}>
-                    {isCam ? 'CAM YANSIMASI' : 'DİJİTAL KOKPİT'}
+                    {isCam ? t('CAM YANSIMASI', 'WINDSHIELD REFLECTION') : t('DİJİTAL KOKPİT', 'DIGITAL COCKPIT')}
                   </NxLabel>
                 </View>
               </Pressable>
@@ -247,49 +248,53 @@ export function ControlContent({ mode, tab, onNavigate }: { mode?: 'cam' | 'kokp
         </View>
       </Section>
 
-      <Section title="ANİMASYON" hint="Kapalıyken akan ve dönen illüzyonlar durur (pil tasarrufu); hız göstergesi çalışmaya devam eder." pal={pal}>
+      <Section title={t('ANİMASYON', 'ANIMATION')} hint={t('Kapalıyken akan ve dönen illüzyonlar durur (pil tasarrufu); hız göstergesi çalışmaya devam eder.', 'When off, the moving and spinning effects stop (saves battery); the speedometer keeps working.')} pal={pal}>
         <Segmented
           pal={pal}
           value={nx.motion}
           onChange={(v) => update({ motion: v })}
           options={[
-            { value: 'tam', label: 'AÇIK' },
-            { value: 'az', label: 'KAPALI' },
+            { value: 'tam', label: t('AÇIK', 'ON') },
+            { value: 'az', label: t('KAPALI', 'OFF') },
           ]}
         />
       </Section>
 
       <Section
-        title="CAMA YANSIT"
-        hint="Telefonu cama yakın yatırın. Camdaki yazı düz okunmuyorsa diğer kenar seçeneğini deneyin."
+        title={t('CAMA YANSIT', 'MIRROR TO WINDSHIELD')}
+        hint={t('Telefonu cama yakın yatırın. Camdaki yazı düz okunmuyorsa diğer kenar seçeneğini deneyin.', 'Lay the phone close to the windshield. If the reflection does not read correctly, try the other edge option.')}
         pal={pal}
       >
         {mode === 'cam' || !mode
           ? mirrorRow(mode ? '' : 'WINDSHIELD HUD', nx.mirror ? nx.mirrorAxis : 'normal', (v) => update(v === 'normal' ? { mirror: false } : { mirror: true, mirrorAxis: v }))
           : null}
         {mode === 'kokpit' || !mode
-          ? mirrorRow(mode ? '' : 'DİJİTAL KOKPİT', nx.cockpitMirror ? nx.mirrorAxis : 'normal', (v) =>
+          ? mirrorRow(mode ? '' : t('DİJİTAL KOKPİT', 'DIGITAL COCKPIT'), nx.cockpitMirror ? nx.mirrorAxis : 'normal', (v) =>
               update(v === 'normal' ? { cockpitMirror: false } : { cockpitMirror: true, mirrorAxis: v }),
             )
           : null}
       </Section>
 
       <Section
-        title="EKRAN YÖNÜ"
-        hint={web ? 'Yönü seçince ekran tam ekrana geçer ve o yönde kilitlenir; virajda dönmez. (Tarayıcılar kilide yalnızca tam ekranda izin verir.)' : 'Seçtiğiniz yönde ekran kilitlenir; virajda ve yokuşta dönmez.'}
+        title={t('EKRAN YÖNÜ', 'SCREEN ORIENTATION')}
+        hint={
+          web
+            ? t('Yönü seçince ekran tam ekrana geçer ve o yönde kilitlenir; virajda dönmez. (Tarayıcılar kilide yalnızca tam ekranda izin verir.)', 'Choosing an orientation switches to full screen and locks it, so it does not rotate in curves. (Browsers only allow the lock in full screen.)')
+            : t('Seçtiğiniz yönde ekran kilitlenir; virajda ve yokuşta dönmez.', 'The screen locks to the chosen orientation and does not rotate in curves or on slopes.')
+        }
         pal={pal}
       >
         {mode === 'cam' || !mode ? orientRow(mode ? '' : 'WINDSHIELD HUD', nx.camOrientation, (o) => {
               update({ camOrientation: o });
               if (mode) lockOrientationWeb(o);
             }) : null}
-        {mode === 'kokpit' || !mode ? orientRow(mode ? '' : 'DİJİTAL KOKPİT', nx.cockpitOrientation, (o) => {
+        {mode === 'kokpit' || !mode ? orientRow(mode ? '' : t('DİJİTAL KOKPİT', 'DIGITAL COCKPIT'), nx.cockpitOrientation, (o) => {
               update({ cockpitOrientation: o });
               if (mode) lockOrientationWeb(o);
             }) : null}
       </Section>
 
-      <Section title="HIZ UYARISI" hint="Bu hızı geçince rakamlar kırmızı olur, ekranda sınır rozeti yanar ve telefon titrer." pal={pal}>
+      <Section title={t('HIZ UYARISI', 'SPEED ALERT')} hint={t('Bu hızı geçince rakamlar kırmızı olur, ekranda sınır rozeti yanar ve telefon titrer.', 'Above this speed the digits turn red, the limit badge lights up and the phone vibrates.')} pal={pal}>
         <Stepper
           pal={pal}
           value={alertTxt}
@@ -299,8 +304,8 @@ export function ControlContent({ mode, tab, onNavigate }: { mode?: 'cam' | 'kokp
           onPlus={() => update({ speedAlert: Math.min(ALERT_MAX, nx.speedAlert + ALERT_STEP) })}
         />
         <SwitchRow
-          label="Sesli uyarı"
-          hint="Sınır aşıldığı anda kısa bir ses çalar (müzik kısa süre kısılır)"
+          label={t('Sesli uyarı', 'Alert sound')}
+          hint={t('Sınır aşıldığı anda kısa bir ses çalar (müzik kısa süre kısılır)', 'A short tone plays the moment the limit is exceeded (music is briefly lowered)')}
           pal={pal}
           value={nx.alertSound}
           onChange={(v) => {
@@ -311,11 +316,11 @@ export function ControlContent({ mode, tab, onNavigate }: { mode?: 'cam' | 'kokp
       </Section>
 
       <Section
-        title="PARLAKLIK"
+        title={t('PARLAKLIK', 'BRIGHTNESS')}
         hint={
           web
-            ? 'Tarayıcı ekran parlaklığını değiştiremez; HUD ekranı seçtiğiniz oranda karartılır. Gece camdaki parlamayı azaltır.'
-            : 'HUD ekranındayken uygulanır; çıkınca sistem parlaklığına döner.'
+            ? t('Tarayıcı ekran parlaklığını değiştiremez; HUD ekranı seçtiğiniz oranda karartılır. Gece camdaki parlamayı azaltır.', 'Browsers cannot change screen brightness; the HUD screen is dimmed by the chosen amount. Reduces glare on the glass at night.')
+            : t('HUD ekranındayken uygulanır; çıkınca sistem parlaklığına döner.', 'Applied while on a HUD screen; returns to system brightness when you leave.')
         }
         pal={pal}
       >
@@ -336,33 +341,39 @@ export function ControlContent({ mode, tab, onNavigate }: { mode?: 'cam' | 'kokp
 /** GÖRÜNÜM sekmesi: ışık, renkler, gösterge boyutu, bilgiler, birim */
 function AppearanceSection() {
   const { nx, upal: pal, light, sun, update } = useNexus();
-  const now = light >= 0.999 ? 'şu an gündüz' : light <= 0.001 ? 'şu an gece' : 'şu an geçişte';
+  const now = light >= 0.999 ? t('şu an gündüz', 'day now') : light <= 0.001 ? t('şu an gece', 'night now') : t('şu an geçişte', 'in transition now');
   const lightHint =
     nx.dayNight === 'gunduz'
-      ? 'Parlak, yüksek kontrastlı renkler; gündüz güneşinde okunaklı.'
+      ? t('Parlak, yüksek kontrastlı renkler; gündüz güneşinde okunaklı.', 'Bright, high-contrast colours; readable in daylight.')
       : nx.dayNight === 'gece'
-        ? 'Koyu zemin, canlı ama göz almayan renkler; parlaklık hafifçe kısılır.'
+        ? t('Koyu zemin, canlı ama göz almayan renkler; parlaklık hafifçe kısılır.', 'Dark background, vivid but glare-free colours; brightness is slightly lowered.')
         : sun?.polar
-          ? `Konumunuzda güneş bugün ${sun.polar === 'day' ? 'batmıyor' : 'doğmuyor'} · ${now}.`
+          ? t(`Konumunuzda güneş bugün ${sun.polar === 'day' ? 'batmıyor' : 'doğmuyor'} · ${now}.`, `At your location the sun ${sun.polar === 'day' ? 'does not set' : 'does not rise'} today · ${now}.`)
           : sun
-            ? `Gün doğumu ${hhmm(sun.sunrise)} · gün batımı ${hhmm(sun.sunset)} (konumunuza göre, internetsiz hesaplanır). Geçişte renkler ve parlaklık yavaşça değişir · ${now}.`
-            : `Konum henüz bilinmiyor; bir sürüş ekranında GPS bağlanınca güneş saatleri hesaplanır. Şimdilik 07:00 / 19:00 · ${now}.`;
+            ? t(
+                `Gün doğumu ${hhmm(sun.sunrise)} · gün batımı ${hhmm(sun.sunset)} (konumunuza göre, internetsiz hesaplanır). Geçişte renkler ve parlaklık yavaşça değişir · ${now}.`,
+                `Sunrise ${hhmm(sun.sunrise)} · sunset ${hhmm(sun.sunset)} (for your location, calculated offline). Colours and brightness change slowly during the transition · ${now}.`,
+              )
+            : t(
+                `Konum henüz bilinmiyor; bir sürüş ekranında GPS bağlanınca güneş saatleri hesaplanır. Şimdilik 07:00 / 19:00 · ${now}.`,
+                `Location not known yet; sun times are calculated once GPS connects on a driving screen. Using 07:00 / 19:00 for now · ${now}.`,
+              );
   return (
     <>
-      <Section title="IŞIK" hint={lightHint} pal={pal}>
+      <Section title={t('IŞIK', 'LIGHT')} hint={lightHint} pal={pal}>
         <OptionCards<DayNight>
           pal={pal}
           value={nx.dayNight}
           onChange={(v) => update({ dayNight: v })}
           options={[
-            { value: 'gunduz', label: 'GÜNDÜZ', icon: 'white-balance-sunny' },
-            { value: 'gece', label: 'GECE', icon: 'weather-night' },
-            { value: 'oto', label: 'GÜNEŞE GÖRE', icon: 'theme-light-dark' },
+            { value: 'gunduz', label: t('GÜNDÜZ', 'DAY'), icon: 'white-balance-sunny' },
+            { value: 'gece', label: t('GECE', 'NIGHT'), icon: 'weather-night' },
+            { value: 'oto', label: t('GÜNEŞE GÖRE', 'BY SUN'), icon: 'theme-light-dark' },
           ]}
         />
       </Section>
 
-      <Section title="HIZ RENGİ" hint="Yalnızca hız rakamının rengi; temanın halka, çizgi ve akış renkleri ayrı kalır." pal={pal}>
+      <Section title={t('HIZ RENGİ', 'SPEED COLOUR')} hint={t('Yalnızca hız rakamının rengi; temanın halka, çizgi ve akış renkleri ayrı kalır.', 'Only the colour of the speed digits; the theme’s rings, lines and flow keep their own colour.')} pal={pal}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
           {SPEED_COLORS.map((c) => {
             const on = nx.speedColor === c.color;
@@ -372,7 +383,7 @@ function AppearanceSection() {
                 key={c.name}
                 onPress={() => update({ speedColor: c.color })}
                 accessibilityRole="button"
-                accessibilityLabel={`Hız rengi ${c.name}`}
+                accessibilityLabel={`${t('Hız rengi', 'Speed colour')} ${colorName(c.name)}`}
                 accessibilityState={{ selected: on }}
                 style={{ alignItems: 'center', gap: 4, width: 46 }}
               >
@@ -393,7 +404,7 @@ function AppearanceSection() {
                   </NxLabel>
                 </View>
                 <NxLabel color={on ? pal.text : pal.dim} size={7.5} spacing={0.3}>
-                  {c.name}
+                  {colorName(c.name)}
                 </NxLabel>
               </Pressable>
             );
@@ -401,7 +412,7 @@ function AppearanceSection() {
         </View>
       </Section>
 
-      <Section title="TEMA RENGİ" hint="Halka, çizgi ve akışların ana rengi." pal={pal}>
+      <Section title={t('TEMA RENGİ', 'THEME COLOUR')} hint={t('Halka, çizgi ve akışların ana rengi.', 'Main colour of rings, lines and flow.')} pal={pal}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
           {ACCENTS.map((a) => {
             // Seçili olan: kullanıcının seçtiği renk; seçim yoksa temanın kendi rengi (ör. Elektrik, Redline'da Kırmızı)
@@ -412,7 +423,7 @@ function AppearanceSection() {
                 key={a.name}
                 onPress={() => update({ accent: a.color })}
                 accessibilityRole="button"
-                accessibilityLabel={`Renk ${a.name}`}
+                accessibilityLabel={`${t('Renk', 'Colour')} ${colorName(a.name)}`}
                 accessibilityState={{ selected: on }}
                 hitSlop={4}
                 style={{
@@ -429,7 +440,7 @@ function AppearanceSection() {
         </View>
       </Section>
 
-      <Section title="HIZ GÖSTERGESİ BOYUTU" pal={pal}>
+      <Section title={t('HIZ GÖSTERGESİ BOYUTU', 'SPEEDOMETER SIZE')} pal={pal}>
         <Segmented<number>
           pal={pal}
           value={nx.gaugeScale}
@@ -443,7 +454,7 @@ function AppearanceSection() {
         />
       </Section>
 
-      <Section title="BİRİM" pal={pal}>
+      <Section title={t('BİRİM', 'UNIT')} pal={pal}>
         <Segmented
           pal={pal}
           value={nx.unit}
@@ -455,8 +466,8 @@ function AppearanceSection() {
         />
       </Section>
 
-      <Section title="GÖSTERİLECEK BİLGİLER" hint="Windshield HUD'da saat üstte, süre ve mesafe altta görünür; diğerleri kokpit içindir." pal={pal}>
-        {WIDGETS.map(([k, label]) => (
+      <Section title={t('GÖSTERİLECEK BİLGİLER', 'INFO TO SHOW')} hint={t("Windshield HUD'da saat üstte, süre ve mesafe altta görünür; diğerleri kokpit içindir.", 'On Windshield HUD the clock shows at the top, time and distance at the bottom; the rest are for the cockpit.')} pal={pal}>
+        {widgets().map(([k, label]) => (
           <SwitchRow key={k} label={label} pal={pal} value={nx.widgets[k]} onChange={(v) => update({ widgets: { ...nx.widgets, [k]: v } })} />
         ))}
       </Section>
@@ -471,11 +482,24 @@ function SystemSection() {
   const web = Platform.OS === 'web';
   return (
     <>
-      <Section title="DİĞER" pal={pal}>
-        <SwitchRow label="Ekran açık kalsın" hint="HUD ekranındayken ekran kararmaz" pal={pal} value={nx.keepAwake} onChange={(v) => update({ keepAwake: v })} />
+      <Section title={t('DİL', 'LANGUAGE')} pal={pal}>
+        <Segmented<LangSetting>
+          pal={pal}
+          value={nx.lang}
+          onChange={(v) => update({ lang: v })}
+          options={[
+            { value: 'oto', label: t('TELEFON DİLİ', 'PHONE LANGUAGE') },
+            { value: 'tr', label: 'TÜRKÇE' },
+            { value: 'en', label: 'ENGLISH' },
+          ]}
+        />
+      </Section>
+
+      <Section title={t('DİĞER', 'OTHER')} pal={pal}>
+        <SwitchRow label={t('Ekran açık kalsın', 'Keep screen on')} hint={t('HUD ekranındayken ekran kararmaz', 'The screen stays on while on a HUD screen')} pal={pal} value={nx.keepAwake} onChange={(v) => update({ keepAwake: v })} />
         <SwitchRow
-          label="Son yolculuk özeti"
-          hint="Ana sayfada son yolculuğun mesafe, süre ve hızlarını gösterir. Kapatınca kayıtlı özet de silinir; yalnızca bu cihazda tutulur."
+          label={t('Son yolculuk özeti', 'Last trip summary')}
+          hint={t('Ana sayfada son yolculuğun mesafe, süre ve hızlarını gösterir. Kapatınca kayıtlı özet de silinir; yalnızca bu cihazda tutulur.', 'Shows the distance, time and speeds of your last trip on the home screen. Turning it off also deletes the saved summary; it is kept only on this device.')}
           pal={pal}
           value={nx.tripSummary}
           onChange={(v) => {
@@ -484,8 +508,8 @@ function SystemSection() {
           }}
         />
         <SwitchRow
-          label="Demo verisi"
-          hint="GPS yokken arayüzü denemek için yapay hız üretir. Açıkken ekranda sürekli DEMO uyarısı görünür; gerçek hız değildir."
+          label={t('Demo verisi', 'Demo data')}
+          hint={t('GPS yokken arayüzü denemek için yapay hız üretir. Açıkken ekranda sürekli DEMO uyarısı görünür; gerçek hız değildir.', 'Generates simulated speed to try the interface without GPS. While on, a DEMO warning is always shown; it is not your real speed.')}
           pal={pal}
           value={nx.demo}
           onChange={(v) => update({ demo: v })}
@@ -493,16 +517,16 @@ function SystemSection() {
       </Section>
 
       <View style={{ marginTop: 24, alignItems: 'flex-start' }}>
-        <HudButton icon="backup-restore" label="VARSAYILANLARA DÖN" pal={pal} onPress={() => update({ ...DEFAULT_NEXUS, lastView: nx.lastView })} />
+        <HudButton icon="backup-restore" label={t('VARSAYILANLARA DÖN', 'RESET TO DEFAULTS')} pal={pal} onPress={() => update({ ...DEFAULT_NEXUS, lastView: nx.lastView, lang: nx.lang })} />
       </View>
 
-      <Section title="YARDIM" pal={pal}>
+      <Section title={t('YARDIM', 'HELP')} pal={pal}>
         {[
-          ['speedometer', 'Hız telefonun GPS\'inden ölçülür. Tünelde ya da kapalı alanda "--" görünür; sinyal gelince kendiliğinden döner.'],
-          ['car-windshield-outline', 'Cama yansıtma: telefonu ön camın altına yatırın. Yazı ters okunuyorsa Sürüş sekmesinden Cama yansıt\'ta diğer kenarı seçin.'],
-          ['gesture-tap', 'Sürüş ekranındaki PANEL düğmesi bu ayarları açar; değişiklikler arkada anında görünür.'],
-          ['battery-heart-outline', 'Pil için: Animasyon kapalı ve Işık "Gece" en az enerjiyi harcar.'],
-          ['thermometer', 'Telefon ısınıyorsa: güneşin doğrudan vurduğu torpido üstü telefonu en çok ısıtan yerdir (özellikle şarjdayken). Mümkünse klima menfezine takın; Parlaklık ve Animasyonu kısın.'],
+          ['speedometer', t('Hız telefonun GPS\'inden ölçülür. Tünelde ya da kapalı alanda "--" görünür; sinyal gelince kendiliğinden döner.', 'Speed is measured by the phone’s GPS. In tunnels or indoors "--" is shown; it comes back by itself when the signal returns.')],
+          ['car-windshield-outline', t('Cama yansıtma: telefonu ön camın altına yatırın. Yazı ters okunuyorsa Sürüş sekmesinden Cama yansıt\'ta diğer kenarı seçin.', 'Windshield reflection: lay the phone under the windshield. If the text reads backwards, choose the other edge under Drive › Mirror to windshield.')],
+          ['gesture-tap', t('Sürüş ekranındaki PANEL düğmesi bu ayarları açar; değişiklikler arkada anında görünür.', 'The PANEL button on the driving screen opens these settings; changes show behind it instantly.')],
+          ['battery-heart-outline', t('Pil için: Animasyon kapalı ve Işık "Gece" en az enerjiyi harcar.', 'For battery: Animation off and Light "Night" use the least energy.')],
+          ['thermometer', t('Telefon ısınıyorsa: güneşin doğrudan vurduğu torpido üstü telefonu en çok ısıtan yerdir (özellikle şarjdayken). Mümkünse klima menfezine takın; Parlaklık ve Animasyonu kısın.', 'If the phone gets hot: a dashboard in direct sun heats it the most (especially while charging). If possible use a vent mount, and lower Brightness and Animation.')],
         ].map(([icon, text]) => (
           <View key={icon} style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
             <NxIcon name={icon} size={16} color={pal.primary} />
@@ -513,12 +537,15 @@ function SystemSection() {
         ))}
       </Section>
 
-      <Section title="HAKKINDA" pal={pal}>
+      <Section title={t('HAKKINDA', 'ABOUT')} pal={pal}>
         <NxLabel color={pal.text} size={11} spacing={1.5} weight="800">
-          {`NEXUS HUD · ${APP_BUILD}`}
+          {`NEXUS HUD · ${appBuildLabel(getLang() === 'en')}`}
         </NxLabel>
         <NxLabel color={pal.dim} size={9.5} spacing={0.3} numberOfLines={0} style={{ textTransform: 'none', lineHeight: 14 }}>
-          {`${web ? 'Web uygulaması' : 'Telefon uygulaması'}. Hız, konum ve yolculuk verileri yalnızca bu cihazda tutulur, hiçbir sunucuya gönderilmez. Hava durumu açıksa yaklaşık konum (≈1 km) MET Norway'e gönderilir (hava verisi: MET Norway, CC BY 4.0).${web ? '' : ' Uygulama açılışında Google AdMob reklamı gösterilir; reklam için Google reklam kimliği ve cihaz bilgisi kullanabilir (izniniz açılışta sorulur). Sürüş ekranlarında reklam yoktur.'}`}
+          {t(
+            `${web ? 'Web uygulaması' : 'Telefon uygulaması'}. Hız, konum ve yolculuk verileri yalnızca bu cihazda tutulur, hiçbir sunucuya gönderilmez. Hava durumu açıksa yaklaşık konum (≈1 km) MET Norway'e gönderilir (hava verisi: MET Norway, CC BY 4.0).${web ? '' : ' Uygulama açılışında Google AdMob reklamı gösterilir; reklam için Google reklam kimliği ve cihaz bilgisi kullanabilir (izniniz açılışta sorulur). Sürüş ekranlarında reklam yoktur.'}`,
+            `${web ? 'Web app' : 'Phone app'}. Speed, location and trip data stay on this device only and are never sent to any server. If weather is on, your approximate location (≈1 km) is sent to MET Norway (weather data: MET Norway, CC BY 4.0).${web ? '' : ' A Google AdMob ad is shown when the app opens; it may use your Google advertising ID and device information (your consent is asked at launch where required). There are no ads on driving screens.'}`,
+          )}
         </NxLabel>
       </Section>
     </>
@@ -561,7 +588,7 @@ export function HudDrawer({ mode, open, onClose }: { mode: 'cam' | 'kokpit'; ope
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents={open ? 'auto' : 'none'}>
       <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: '#000' }, backStyle]}>
-        <Pressable style={{ flex: 1 }} onPress={onClose} accessibilityLabel="Paneli kapat" />
+        <Pressable style={{ flex: 1 }} onPress={onClose} accessibilityLabel={t('Paneli kapat', 'Close panel')} />
       </Animated.View>
       <Animated.View
         style={[
@@ -584,7 +611,7 @@ export function HudDrawer({ mode, open, onClose }: { mode: 'cam' | 'kokpit'; ope
               {mode === 'cam' ? '// WINDSHIELD HUD' : '// DIGITAL COCKPIT'}
             </NxLabel>
             <NxLabel color={pal.text} size={15} spacing={3} weight="800">
-              KONTROL PANELİ
+              {t('KONTROL PANELİ', 'CONTROL PANEL')}
             </NxLabel>
           </View>
           {Platform.OS === 'web' ? (

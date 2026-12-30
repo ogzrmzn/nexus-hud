@@ -3,6 +3,7 @@ import { clockDuration, clockText } from '@/features/nexus/format';
 import type { GlyphStyle, NexusPalette } from '@/features/nexus/themes';
 import { DataCell } from './primitives';
 import { NxNumber } from './NxNumber';
+import { t } from '@/features/nexus/i18n';
 
 /**
  * Kendi zamanlayıcısı olan küçük göstergeler. Saat ve süre her saniye değişir; bunu yalnızca bu küçük
@@ -58,5 +59,5 @@ export const LiveElapsedCell = memo(function LiveElapsedCell({
   align: 'flex-start' | 'center' | 'flex-end';
 }) {
   const now = useNow(1000);
-  return <DataCell label="SÜRE" value={active ? clockDuration(now - startedAt) : '--'} pal={pal} glyph={glyph} size={size} align={align} icon="timer-outline" />;
+  return <DataCell label={t('SÜRE', 'TIME')} value={active ? clockDuration(now - startedAt) : '--'} pal={pal} glyph={glyph} size={size} align={align} icon="timer-outline" />;
 });

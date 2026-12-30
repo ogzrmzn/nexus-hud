@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { resolveNexus, type NexusSettings } from './settings';
+import { resolveLang, setLang } from './i18n';
 import { loadRaw, saveRaw } from './storage';
 
 const KEY = 'nexus.settings';
@@ -32,6 +33,8 @@ export function NexusProvider({ children }: { children: ReactNode }) {
       return next;
     });
   }, []);
+  // Dil, alt bileşenler çizilmeden önce ayarlanır (t() hep güncel dili okur)
+  setLang(resolveLang(nx.lang));
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 60000);

@@ -1,4 +1,5 @@
 import type { SpeedUnit } from './settings';
+import { getLang } from './i18n';
 
 export const KMH_PER_MPH = 1.609344;
 
@@ -61,11 +62,13 @@ export function signalBars(accuracy: number | null): number {
 
 /** Kısa süre: "18 dk" / "1 sa 05 dk" (yolculuk özeti için) */
 export function durationShort(ms: number): string {
-  if (ms < 60000) return `${Math.max(0, Math.round(ms / 1000))} sn`;
+  const en = getLang() === 'en';
+  if (ms < 60000) return `${Math.max(0, Math.round(ms / 1000))} ${en ? 's' : 'sn'}`;
   const totalMin = Math.max(0, Math.round(ms / 60000));
   const h = Math.floor(totalMin / 60);
   const m = totalMin % 60;
-  return h > 0 ? `${h} sa ${String(m).padStart(2, '0')} dk` : `${m} dk`;
+  const mn = en ? 'min' : 'dk';
+  return h > 0 ? `${h} ${en ? 'h' : 'sa'} ${String(m).padStart(2, '0')} ${mn}` : `${m} ${mn}`;
 }
 
 /** "Bugün 14:32" / "Dün 09:10" / "26.11 18:40" */
@@ -75,7 +78,10 @@ export function dayTimeLabel(ts: number, now = Date.now()): string {
   const day = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
   const diff = Math.round((day(n) - day(d)) / 86400000);
   const t = clockText(d);
-  if (diff === 0) return `Bugün ${t}`;
-  if (diff === 1) return `Dün ${t}`;
-  return `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')} ${t}`;
+  const en = getLang() === 'en';
+  if (diff === 0) return `${en ? 'Today' : 'Bugün'} ${t}`;
+  if (diff === 1) return `${en ? 'Yesterday' : 'Dün'} ${t}`;
+  const dd = String(d.getDate()).padStart(2, '0');
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  return en ? `${mm}/${dd} ${t}` : `${dd}.${mm} ${t}`;
 }

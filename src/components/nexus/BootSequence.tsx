@@ -5,16 +5,18 @@ import Svg, { Circle, Path } from 'react-native-svg';
 import { scheduleOnRN } from 'react-native-worklets';
 import { alpha, type NexusPalette } from '@/features/nexus/themes';
 import { NxLabel } from './primitives';
+import { t } from '@/features/nexus/i18n';
 
 const ACircle = Animated.createAnimatedComponent(Circle);
 const APath = Animated.createAnimatedComponent(Path);
 
-const LINES = [
-  ['GÖRÜNTÜ ÇEKİRDEĞİ', 'OK'],
-  ['KONUM MODÜLÜ', 'HAZIR'],
-  ['SENSÖR FÜZYONU', 'OK'],
-  ['KOKPİT ARAYÜZÜ', 'ÇEVRİMİÇİ'],
-] as const;
+const lines = () => [
+  [t('GÖRÜNTÜ ÇEKİRDEĞİ', 'DISPLAY CORE'), 'OK'],
+  [t('KONUM MODÜLÜ', 'LOCATION MODULE'), t('HAZIR', 'READY')],
+  [t('SENSÖR FÜZYONU', 'SENSOR FUSION'), 'OK'],
+  [t('KOKPİT ARAYÜZÜ', 'COCKPIT INTERFACE'), t('ÇEVRİMİÇİ', 'ONLINE')],
+];
+const LINE_COUNT = 4;
 
 const RING_R = 44;
 const RING_LEN = 2 * Math.PI * RING_R;
@@ -43,7 +45,7 @@ export function BootSequence({ pal, onDone, reduced }: { pal: NexusPalette; onDo
     ring.value = withDelay(reduced ? 0 : 250, withTiming(1, { duration: reduced ? 150 : 800, easing: Easing.inOut(Easing.cubic) }));
     emblem.value = withDelay(reduced ? 0 : 520, withTiming(1, { duration: reduced ? 150 : 650, easing: ease }));
     const timers = [setTimeout(() => setTitle(true), reduced ? 50 : 700)];
-    LINES.forEach((_, i) => timers.push(setTimeout(() => setShownLines(i + 1), reduced ? 80 : 900 + i * 260)));
+    Array.from({ length: LINE_COUNT }).forEach((_, i) => timers.push(setTimeout(() => setShownLines(i + 1), reduced ? 80 : 900 + i * 260)));
     out.value = withDelay(total - (reduced ? 200 : 380), withSequence(withTiming(1, { duration: reduced ? 200 : 380, easing: Easing.in(Easing.quad) }, (f) => {
       if (f) scheduleOnRN(onDone);
     })));
@@ -57,7 +59,7 @@ export function BootSequence({ pal, onDone, reduced }: { pal: NexusPalette; onDo
 
   return (
     <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: pal.bg, zIndex: 100 }, rootStyle]}>
-      <Pressable style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }} onPress={onDone} accessibilityLabel="Başlatmayı atla">
+      <Pressable style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }} onPress={onDone} accessibilityLabel={t('Başlatmayı atla', 'Skip start-up')}>
         <Animated.View style={[{ position: 'absolute', left: 0, right: 0, height: 1, backgroundColor: pal.primary }, lineStyle]} />
         <View style={{ width: S, height: S }}>
           <Svg width={S} height={S} viewBox="0 0 100 100">
@@ -85,13 +87,13 @@ export function BootSequence({ pal, onDone, reduced }: { pal: NexusPalette; onDo
                 NEXUS
               </NxLabel>
               <NxLabel color={pal.primary} size={10} spacing={6}>
-                HUD · SİSTEM BAŞLATILIYOR
+                {t('HUD · SİSTEM BAŞLATILIYOR', 'HUD · SYSTEM STARTING')}
               </NxLabel>
             </>
           ) : null}
         </View>
         <View style={{ marginTop: 22, width: Math.min(300, width - 60), gap: 5, minHeight: 80 }}>
-          {LINES.slice(0, shownLines).map(([k, v]) => (
+          {lines().slice(0, shownLines).map(([k, v]) => (
             <View key={k} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
               <NxLabel color={pal.dim} size={9.5} spacing={1.5}>
                 {`> ${k}`}

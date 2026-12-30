@@ -1,7 +1,11 @@
 import { clockDuration, distanceText, headingLabel, signalBars, toUnit, unwrapAngle } from '@/features/nexus/format';
 import { DEFAULT_NEXUS, resolveNexus, THEME_IDS } from '@/features/nexus/settings';
 import { alpha, paletteFor, THEMES, windshieldPalette } from '@/features/nexus/themes';
-import { confirmMax, deriveStatus, demoSpeed, LOST_AFTER_MS } from '@/features/nexus/useNexusGps';
+import { confirmMax, deriveStatus, demoSpeed, LOST_AFTER_MS, statusText } from '@/features/nexus/useNexusGps';
+import { resolveLang, setLang, t } from '@/features/nexus/i18n';
+
+// Mevcut beklentiler Türkçe metinlerle yazıldı; dil testleri aşağıda kendi dilini seçer
+beforeEach(() => setLang('tr'));
 
 describe('NEXUS birimler ve biçim', () => {
   it('km/h ↔ mph', () => {
@@ -268,5 +272,32 @@ describe('hava durumu (MET Norway sembolleri)', () => {
   });
   it('bilinmeyen sembol', () => {
     expect(weatherInfo(null).text).toBe('Bilinmiyor');
+  });
+});
+
+describe('NEXUS dil', () => {
+  const { durationShort, dayTimeLabel } = jest.requireActual('@/features/nexus/format');
+  const { weatherInfo } = jest.requireActual('@/features/nexus/useNexusWeather');
+  it('ayar: oto telefon dilini, tr/en sabit dili seçer', () => {
+    expect(resolveLang('tr')).toBe('tr');
+    expect(resolveLang('en')).toBe('en');
+    expect(['tr', 'en']).toContain(resolveLang('oto'));
+    expect(resolveNexus({ lang: 'xx' }).lang).toBe('oto');
+    expect(DEFAULT_NEXUS.lang).toBe('oto');
+  });
+  it('İngilizce metinler', () => {
+    setLang('en');
+    expect(t('SÜRE', 'TIME')).toBe('TIME');
+    expect(statusText('kayip').title).toBe('SIGNAL LOST');
+    expect(durationShort(18 * 60000)).toBe('18 min');
+    expect(durationShort(65 * 60000)).toBe('1 h 05 min');
+    const now = new Date(2026, 11, 1, 20, 0).getTime();
+    expect(dayTimeLabel(new Date(2026, 11, 1, 14, 32).getTime(), now)).toBe('Today 14:32');
+    expect(dayTimeLabel(new Date(2026, 10, 26, 18, 40).getTime(), now)).toBe('11/26 18:40');
+    expect(weatherInfo('clearsky_day').text).toBe('Clear');
+  });
+  it('Türkçe metinler', () => {
+    expect(statusText('kayip').title).toBe('SİNYAL KAYBOLDU');
+    expect(t('SÜRE', 'TIME')).toBe('SÜRE');
   });
 });

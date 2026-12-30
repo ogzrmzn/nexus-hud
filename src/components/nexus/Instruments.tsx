@@ -9,6 +9,7 @@ import type { GpsStatus } from '@/features/nexus/useNexusGps';
 import { LoopLayer, useLoopClock } from './Loop';
 import { LABEL_FONT, NxLabel } from './primitives';
 import { NxNumber } from './NxNumber';
+import { t } from '@/features/nexus/i18n';
 
 /** Yön değerini en kısa yoldan, UI thread'de akıcı döndürür */
 function useHeadingValue(heading: number | null, reduced?: boolean) {
@@ -77,7 +78,7 @@ export function SignalIndicator({ status, accuracy, pal }: { status: GpsStatus; 
       </View>
       <View>
         <NxLabel color={col} size={9}>
-          {status === 'demo' ? 'DEMO' : ok ? 'GPS' : status === 'zayif' ? 'GPS ZAYIF' : status === 'kayip' ? 'GPS YOK' : 'GPS --'}
+          {status === 'demo' ? 'DEMO' : ok ? 'GPS' : status === 'zayif' ? t('GPS ZAYIF', 'GPS WEAK') : status === 'kayip' ? t('GPS YOK', 'NO GPS') : 'GPS --'}
         </NxLabel>
         <NxLabel color={pal.dim} size={8.5} spacing={1}>
           {accuracy != null && status !== 'demo' && status !== 'kayip' ? `±${Math.round(accuracy)} M` : '±-- M'}

@@ -1,4 +1,5 @@
 import type { NexusThemeId } from './settings';
+import { getLang } from './i18n';
 
 /**
  * Temalar yalnızca renk değil; gösterge geometrisini, veri yerleşimini, rakam karakterini ve
@@ -43,6 +44,8 @@ export interface NexusTheme {
   id: NexusThemeId;
   name: string;
   tagline: string;
+  /** İngilizce kısa tanım */
+  taglineEn: string;
   gauge: GaugeKind;
   glyph: GlyphStyle;
   night: NexusPalette;
@@ -62,6 +65,7 @@ export const THEMES: Record<NexusThemeId, NexusTheme> = {
     id: 'nexus',
     name: 'NEXUS Original',
     tagline: 'Prizma bıçak · holografik köprü · dengeli ve sade',
+    taglineEn: 'Prism blade · holographic bridge · balanced and clean',
     gauge: 'blade',
     glyph: 'prism',
     night: { ...base, bg: '#020409', text: '#E8FBFF', primary: APP_PRIMARY.night, secondary: '#19F5D0', holo: '#9B6BFF', dim: '#4A6478', glass: 'rgba(34,211,255,0.06)' },
@@ -71,6 +75,7 @@ export const THEMES: Record<NexusThemeId, NexusTheme> = {
     id: 'quantum',
     name: 'Quantum',
     tagline: 'Yörünge yayı · üzerinde kayan parçacık · ince rakam',
+    taglineEn: 'Orbit arc · gliding particle · thin digits',
     gauge: 'orbit',
     glyph: 'hairline',
     night: { ...base, bg: '#04030B', text: '#F1EDFF', primary: APP_PRIMARY.night, secondary: '#7DF9FF', holo: '#B07CFF', dim: '#544C7A', glass: 'rgba(176,124,255,0.07)' },
@@ -80,6 +85,7 @@ export const THEMES: Record<NexusThemeId, NexusTheme> = {
     id: 'hyperdrive',
     name: 'Hyperdrive',
     tagline: 'Warp şeritleri · eğik rakam · eğik hız bandı',
+    taglineEn: 'Warp streaks · slanted digits · slanted speed band',
     gauge: 'warp',
     glyph: 'italic',
     night: { ...base, bg: '#03020A', text: '#FFFFFF', primary: APP_PRIMARY.night, secondary: '#FFFFFF', holo: '#C054FF', dim: '#4B3F6E', glass: 'rgba(192,84,255,0.08)' },
@@ -89,6 +95,7 @@ export const THEMES: Record<NexusThemeId, NexusTheme> = {
     id: 'lightspeed',
     name: 'Lightspeed',
     tagline: 'Yıldız akışı · hızla açılan ışık yayı',
+    taglineEn: 'Star flow · light arc that opens with speed',
     gauge: 'streak',
     glyph: 'mono',
     night: { ...base, bg: '#02040C', text: '#F2FAFF', primary: APP_PRIMARY.night, secondary: '#FFFFFF', holo: '#8A7BFF', dim: '#4A5A78', glass: 'rgba(127,214,255,0.06)' },
@@ -98,6 +105,7 @@ export const THEMES: Record<NexusThemeId, NexusTheme> = {
     id: 'nova',
     name: 'Nova Drive',
     tagline: 'Yavaşça dalgalanan aurora şeritleri · iki yanda ışık parantezi',
+    taglineEn: 'Slowly waving aurora ribbons · light brackets on both sides',
     gauge: 'nova',
     glyph: 'prism',
     night: { ...base, bg: '#03020D', text: '#FFFFFF', primary: APP_PRIMARY.night, secondary: '#7FE8FF', holo: '#FF7AD9', dim: '#4E4472', glass: 'rgba(180,140,255,0.07)' },
@@ -107,6 +115,7 @@ export const THEMES: Record<NexusThemeId, NexusTheme> = {
     id: 'neon',
     name: 'Neon Highway',
     tagline: 'Neon yol ızgarası · akan şeritler · büyük eğik rakam',
+    taglineEn: 'Neon road grid · flowing lanes · big slanted digits',
     gauge: 'road',
     glyph: 'italic',
     night: { ...base, bg: '#040312', text: '#FFFFFF', primary: APP_PRIMARY.night, secondary: '#4F8BFF', holo: '#C054FF', dim: '#45407A', glass: 'rgba(25,245,208,0.06)' },
@@ -116,6 +125,7 @@ export const THEMES: Record<NexusThemeId, NexusTheme> = {
     id: 'holo',
     name: 'Holosphere',
     tagline: 'Sakin dönen sade hologram küre · dolan ekvator halkası',
+    taglineEn: 'Calmly spinning hologram sphere · filling equator ring',
     gauge: 'sphere',
     glyph: 'prism',
     // Uygulamanın ana renkleri: elektrik mavisi + turkuaz, kontrollü mor (diğer temalarla aynı aile)
@@ -126,6 +136,7 @@ export const THEMES: Record<NexusThemeId, NexusTheme> = {
     id: 'redline',
     name: 'Redline',
     tagline: 'Üç sıralı LED kemer · ışıklı ufuk zemini · eğik rakam',
+    taglineEn: 'Three-row LED arch · glowing horizon floor · slanted digits',
     gauge: 'redline',
     glyph: 'italic',
     night: { ...base, bg: '#020409', text: '#E8FBFF', primary: APP_PRIMARY.night, secondary: '#19F5D0', holo: '#9B6BFF', dim: '#4A6478', glass: 'rgba(34,211,255,0.06)' },
@@ -171,6 +182,29 @@ export const ACCENTS: { name: string; color: string }[] = [
   { name: 'Yeşil', color: '#7CFF9B' },
   { name: 'Kırmızı', color: '#FF2E3F' },
 ];
+
+const COLOR_EN: Record<string, string> = {
+  Beyaz: 'White',
+  Tema: 'Theme',
+  Turkuaz: 'Turquoise',
+  Buz: 'Ice',
+  Elektrik: 'Electric',
+  Amber: 'Amber',
+  Yeşil: 'Green',
+  Plazma: 'Plasma',
+  Kırmızı: 'Red',
+  'Holo Mor': 'Holo Purple',
+};
+
+/** Renk adı etkin dilde */
+export function colorName(name: string): string {
+  return getLang() === 'en' ? (COLOR_EN[name] ?? name) : name;
+}
+
+/** Tema kısa tanımı etkin dilde */
+export function themeTagline(theme: NexusTheme): string {
+  return getLang() === 'en' ? theme.taglineEn : theme.tagline;
+}
 
 /** Tema + gündüz/gece + isteğe bağlı vurgu → kullanılacak palet */
 const hex2 = (n: number) => Math.round(Math.min(255, Math.max(0, n))).toString(16).padStart(2, '0');

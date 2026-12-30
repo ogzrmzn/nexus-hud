@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ControlContent, PanelTabs, usePanelTab } from '@/components/nexus/HudDrawer';
 import { HudButton, NxLabel } from '@/components/nexus/primitives';
 import { useNexus } from '@/features/nexus/useNexus';
+import { t } from '@/features/nexus/i18n';
 
 /** Ayarlar: sağdan açılan kontrol paneliyle aynı içerik (ana sayfadan erişim için) */
 export default function NexusSettingsScreen() {
@@ -28,10 +29,10 @@ export default function NexusSettingsScreen() {
           <HudButton icon="arrow-left" pal={pal} size={36} onPress={() => router.back()} />
           <View style={{ flex: 1 }}>
             <NxLabel color={pal.primary} size={9.5} spacing={3}>
-              {'// SİSTEM'}
+              {t('// SİSTEM', '// SYSTEM')}
             </NxLabel>
             <NxLabel color={pal.text} size={18} spacing={4} weight="800">
-              AYARLAR
+              {t('AYARLAR', 'SETTINGS')}
             </NxLabel>
           </View>
         </View>

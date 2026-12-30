@@ -16,9 +16,10 @@ import { alpha, type NexusPalette } from '@/features/nexus/themes';
 import { useHudSystem } from '@/features/nexus/useHudSystem';
 import { useNexus } from '@/features/nexus/useNexus';
 import { useDriveGps } from '@/features/nexus/GpsProvider';
-import { STATUS_TEXT } from '@/features/nexus/useNexusGps';
+import { statusText } from '@/features/nexus/useNexusGps';
 import { useNexusWeather } from '@/features/nexus/useNexusWeather';
 import { useSpeedAlert } from '@/features/nexus/useSpeedAlert';
+import { t } from '@/features/nexus/i18n';
 
 const LOCK_KMH = 10;
 
@@ -72,7 +73,7 @@ export default function Cockpit() {
   const speed = gps.speedKmh == null ? null : toUnit(gps.speedKmh, nx.unit);
   const over = nx.speedAlert > 0 && speed != null && Math.round(speed) > nx.speedAlert;
   const moving = (gps.speedKmh ?? 0) > LOCK_KMH;
-  const st = STATUS_TEXT[gps.status];
+  const st = statusText(gps.status);
   const fixed = gps.lastFixAt != null;
 
   // Hız uyarısı: ekran kenarı 3 kez parlar; ses + titreşim (useSpeedAlert)
@@ -89,10 +90,10 @@ export default function Cockpit() {
 
   const cellSize = Math.max(18, Math.min(34, Math.min(width, height) * 0.058));
   const cells = [
-    w.tripTime && { k: 'sure', label: 'SÜRE', value: '', icon: 'timer-outline' },
-    w.avg && { k: 'ort', label: 'ORT. HIZ', value: fixed ? String(Math.round(toUnit(avgKmh(gps.trip), nx.unit))) : '--', unit: unitL, icon: 'chart-bell-curve-cumulative' },
-    w.max && { k: 'maks', label: 'MAKS', value: fixed ? String(Math.round(toUnit(gps.maxKmh, nx.unit))) : '--', unit: unitL, icon: 'arrow-collapse-up' },
-    w.distance && { k: 'mesafe', label: 'MESAFE', value: fixed ? distanceText(gps.trip.distanceM, nx.unit) : '--', unit: distUnitLabel(nx.unit), icon: 'map-marker-distance' },
+    w.tripTime && { k: 'sure', label: t('SÜRE', 'TIME'), value: '', icon: 'timer-outline' },
+    w.avg && { k: 'ort', label: t('ORT. HIZ', 'AVG SPEED'), value: fixed ? String(Math.round(toUnit(avgKmh(gps.trip), nx.unit))) : '--', unit: unitL, icon: 'chart-bell-curve-cumulative' },
+    w.max && { k: 'maks', label: t('MAKS', 'MAX'), value: fixed ? String(Math.round(toUnit(gps.maxKmh, nx.unit))) : '--', unit: unitL, icon: 'arrow-collapse-up' },
+    w.distance && { k: 'mesafe', label: t('MESAFE', 'DISTANCE'), value: fixed ? distanceText(gps.trip.distanceM, nx.unit) : '--', unit: distUnitLabel(nx.unit), icon: 'map-marker-distance' },
   ].filter(Boolean) as { k: string; label: string; value: string; unit?: string; icon: string }[];
 
   const cell = (c: (typeof cells)[number], size = cellSize, align: 'flex-start' | 'center' | 'flex-end' = 'flex-start') =>
@@ -116,7 +117,7 @@ export default function Cockpit() {
           <NxLabel color={pal.dim} size={9.5} spacing={1} numberOfLines={0} style={{ textAlign: 'center' }}>
             {st.detail}
           </NxLabel>
-          <HudButton icon="crosshairs-gps" pal={pal} label={gps.status === 'reddedildi' ? 'İZİN VER' : 'TEKRAR DENE'} active onPress={gps.retry} />
+          <HudButton icon="crosshairs-gps" pal={pal} label={gps.status === 'reddedildi' ? t('İZİN VER', 'ALLOW') : t('TEKRAR DENE', 'TRY AGAIN')} active onPress={gps.retry} />
         </View>
       );
     return undefined;
@@ -183,7 +184,7 @@ export default function Cockpit() {
     gps.status === 'kayip' || gps.status === 'zayif' ? (
       <SignalAlert pal={pal} title={st.title} detail={st.detail} reduced={reduced} />
     ) : gps.status === 'demo' ? (
-      <SignalAlert pal={pal} title="DEMO VERİSİ" detail="Göstergeler gerçek hız değil · Ayarlar'dan kapatın" reduced />
+      <SignalAlert pal={pal} title={t('DEMO VERİSİ', 'DEMO DATA')} detail={t("Göstergeler gerçek hız değil · Ayarlar'dan kapatın", 'Gauges are not real speed · turn off in Settings')} reduced />
     ) : null;
 
   return (

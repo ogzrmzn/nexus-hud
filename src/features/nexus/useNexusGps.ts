@@ -2,6 +2,7 @@ import * as Location from 'expo-location';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Linking, Platform } from 'react-native';
 import { addPoint, newTrip, type GpsPoint, type Trip } from './trip';
+import { t } from './i18n';
 
 /**
  * GPS bağlantı durumu. Hız yalnızca "bagli" ya da açıkça işaretli "demo" durumunda gösterilir;
@@ -260,13 +261,30 @@ export function useNexusGps({ demo, compass, enabled = true, tickMs = 1000 }: { 
   };
 }
 
-export const STATUS_TEXT: Record<GpsStatus, { title: string; detail: string }> = {
-  izin: { title: 'KONUM İZNİ', detail: 'Hız ölçümü için konum izni bekleniyor' },
-  reddedildi: { title: 'İZİN YOK', detail: Platform.OS === 'web' ? 'Tarayıcıda adres çubuğundaki simgeden bu siteye konum izni verin' : 'Hız ölçmek için konum izni verin' },
-  'servis-kapali': { title: 'KONUM KAPALI', detail: 'Cihazın konum servisini açın' },
-  araniyor: { title: 'UYDU ARANIYOR', detail: 'GPS bağlantısı kuruluyor' },
-  bagli: { title: 'GPS BAĞLI', detail: '' },
-  zayif: { title: 'ZAYIF SİNYAL', detail: 'Doğruluk hız için yetersiz' },
-  kayip: { title: 'SİNYAL KAYBOLDU', detail: 'GPS verisi gelmiyor — hız gösterilmiyor' },
-  demo: { title: 'DEMO VERİSİ', detail: 'Gerçek hız değil' },
-};
+/** GPS durumunun ekrandaki başlığı ve açıklaması (etkin dilde) */
+export function statusText(s: GpsStatus): { title: string; detail: string } {
+  switch (s) {
+    case 'izin':
+      return { title: t('KONUM İZNİ', 'LOCATION PERMISSION'), detail: t('Hız ölçümü için konum izni bekleniyor', 'Waiting for location permission to measure speed') };
+    case 'reddedildi':
+      return {
+        title: t('İZİN YOK', 'NO PERMISSION'),
+        detail:
+          Platform.OS === 'web'
+            ? t('Tarayıcıda adres çubuğundaki simgeden bu siteye konum izni verin', 'Allow location for this site from the icon in the browser’s address bar')
+            : t('Hız ölçmek için konum izni verin', 'Allow location access to measure speed'),
+      };
+    case 'servis-kapali':
+      return { title: t('KONUM KAPALI', 'LOCATION OFF'), detail: t('Cihazın konum servisini açın', 'Turn on the device’s location service') };
+    case 'araniyor':
+      return { title: t('UYDU ARANIYOR', 'SEARCHING SATELLITES'), detail: t('GPS bağlantısı kuruluyor', 'Connecting to GPS') };
+    case 'bagli':
+      return { title: t('GPS BAĞLI', 'GPS CONNECTED'), detail: '' };
+    case 'zayif':
+      return { title: t('ZAYIF SİNYAL', 'WEAK SIGNAL'), detail: t('Doğruluk hız için yetersiz', 'Accuracy too low for speed') };
+    case 'kayip':
+      return { title: t('SİNYAL KAYBOLDU', 'SIGNAL LOST'), detail: t('GPS verisi gelmiyor — hız gösterilmiyor', 'No GPS data — speed not shown') };
+    default:
+      return { title: t('DEMO VERİSİ', 'DEMO DATA'), detail: t('Gerçek hız değil', 'Not real speed') };
+  }
+}
