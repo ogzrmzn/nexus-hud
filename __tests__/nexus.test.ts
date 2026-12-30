@@ -253,3 +253,20 @@ describe('İllüzyon anahtar kareleri', () => {
     expect(cssTransform(resolveFrame({ tx: 5, s: 2 }))).toBe('translate(5px, 0px) rotate(0deg) scale(2, 2)');
   });
 });
+
+describe('hava durumu (MET Norway sembolleri)', () => {
+  const { weatherInfo } = jest.requireActual('@/features/nexus/useNexusWeather');
+  it('gün/gece ekleri yok sayılır', () => {
+    expect(weatherInfo('clearsky_day').text).toBe('Açık');
+    expect(weatherInfo('partlycloudy_night').text).toBe('Parçalı bulutlu');
+  });
+  it('yağış türleri ayrılır', () => {
+    expect(weatherInfo('lightrain').text).toBe('Çisenti');
+    expect(weatherInfo('heavyrainshowers_day').text).toBe('Sağanak');
+    expect(weatherInfo('heavysnow').text).toBe('Karlı');
+    expect(weatherInfo('rainandthunder').text).toBe('Gök gürültülü');
+  });
+  it('bilinmeyen sembol', () => {
+    expect(weatherInfo(null).text).toBe('Bilinmiyor');
+  });
+});
