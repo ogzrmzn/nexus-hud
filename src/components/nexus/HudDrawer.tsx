@@ -518,7 +518,7 @@ function SystemSection() {
           {`NEXUS HUD · ${APP_BUILD}`}
         </NxLabel>
         <NxLabel color={pal.dim} size={9.5} spacing={0.3} numberOfLines={0} style={{ textTransform: 'none', lineHeight: 14 }}>
-          {`${web ? 'Web uygulaması' : 'Telefon uygulaması'}. Hız ve yolculuk verileri yalnızca bu cihazda tutulur, hiçbir sunucuya gönderilmez. Hava durumu açıksa yaklaşık konum (≈1 km) Open-Meteo'ya gönderilir.`}
+          {`${web ? 'Web uygulaması' : 'Telefon uygulaması'}. Hız, konum ve yolculuk verileri yalnızca bu cihazda tutulur, hiçbir sunucuya gönderilmez.${web ? '' : ' Uygulama açılışında Google AdMob reklamı gösterilir; reklam için Google reklam kimliği ve cihaz bilgisi kullanabilir (izniniz açılışta sorulur). Sürüş ekranlarında reklam yoktur.'}`}
         </NxLabel>
       </Section>
     </>

@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { AcilisReklami } from '@/components/nexus/AcilisReklami';
 import { NexusGpsProvider } from '@/features/nexus/GpsProvider';
 import { NexusProvider } from '@/features/nexus/NexusProvider';
 import { useAppUpdates } from '@/features/nexus/useAppUpdates';
@@ -24,6 +25,7 @@ function Root() {
   return (
     <>
       <StatusBar style="light" />
+      <AcilisReklami />
       <Stack screenOptions={{ headerShown: false, animation: 'fade', contentStyle: { backgroundColor: pal.bg } }}>
         <Stack.Screen name="index" />
         <Stack.Screen name="cam" options={{ contentStyle: { backgroundColor: '#000' } }} />

@@ -13,6 +13,7 @@ import { THEME_IDS, type NexusThemeId } from '@/features/nexus/settings';
 import { alpha, BRAND_BOOT, BRAND_UI, paletteFor, THEMES, windshieldPalette, type NexusPalette } from '@/features/nexus/themes';
 import { useNexus } from '@/features/nexus/useNexus';
 import { dayTimeLabel, distanceText, distUnitLabel, durationShort, toUnit, unitLabel } from '@/features/nexus/format';
+import { setHomeVisible } from '@/features/nexus/ads';
 import { clearLastTrip, loadLastTrip, onLastTripSaved, type TripSummary } from '@/features/nexus/lastTrip';
 import { APP_BUILD } from '@/features/nexus/version';
 
@@ -130,6 +131,11 @@ export default function NexusStart() {
   const focused = useIsFocused();
   const previewStill = !focused || nx.motion === 'az';
   const [boot, setBoot] = useState(!booted);
+  // Açılış reklamı yalnızca ana sayfa görünürken çıkar (başlatma animasyonundan sonra; sürüş ekranında asla)
+  useEffect(() => {
+    setHomeVisible(focused && !boot);
+    return () => setHomeVisible(false);
+  }, [focused, boot]);
   const landscape = width > height;
 
   const done = useCallback(() => {
