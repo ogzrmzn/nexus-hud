@@ -68,6 +68,17 @@ export interface NexusGps {
   resetTrip: () => void;
 }
 
+/** Aynı anda yalnızca bir konum izni isteği (tekrar çağrılar bekleyen isteği paylaşır) */
+let pendingPermission: Promise<Location.LocationPermissionResponse> | null = null;
+function requestPermissionOnce(): Promise<Location.LocationPermissionResponse> {
+  if (!pendingPermission) {
+    pendingPermission = Location.requestForegroundPermissionsAsync().finally(() => {
+      pendingPermission = null;
+    });
+  }
+  return pendingPermission;
+}
+
 export function useNexusGps({ demo, compass, enabled = true, tickMs = 1000 }: { demo: boolean; compass: boolean; enabled?: boolean; tickMs?: number }): NexusGps {
   const [base, setBase] = useState<GpsStatus>(demo ? 'demo' : 'izin');
   const [state, setState] = useState<{ trip: Trip; cmax: ConfirmedMax }>(() => ({ trip: newTrip(Date.now()), cmax: { prev: 0, max: 0 } }));
@@ -152,7 +163,12 @@ export function useNexusGps({ demo, compass, enabled = true, tickMs = 1000 }: { 
     }
     (async () => {
       setBase('izin');
-      const perm = await Location.requestForegroundPermissionsAsync();
+      // İzin penceresi açılınca Android uygulamayı "arka plan" sayar; bu efekt kapanıp yeniden çalışır.
+      // Her seferinde yeni istek açılırsa pencere açılıp kapanarak döngüye girer (ekran donar, alt çubuk
+      // yanıp söner). Bu yüzden önce mevcut izne bakılır ve bekleyen tek bir istek paylaşılır.
+      const current = await Location.getForegroundPermissionsAsync().catch(() => null);
+      if (!alive) return;
+      const perm = current?.status === 'granted' ? current : await requestPermissionOnce();
       if (!alive) return;
       canAskAgain.current = perm.canAskAgain;
       if (perm.status !== 'granted') return setBase('reddedildi');
