@@ -1,7 +1,7 @@
 /**
  * Açılış reklamı (AdMob "Uygulama açılışı").
  *
- * Kural: uygulamaya her girişte reklam gösterilir — soğuk açılışta ve arka plandan her dönüşte.
+ * Kural: uygulama her açıldığında (soğuk açılış) bir kez reklam gösterilir; arka plandan dönüşte gösterilmez.
  * Güvenlik istisnası: yalnızca ana sayfadayken gösterilir; sürüş ekranları (Windshield, kokpit)
  * açıkken asla reklam çıkmaz (sürüş sırasında dikkat dağıtmasın; Google'ın reklam kuralları da bunu ister).
  *
@@ -17,8 +17,6 @@ export const ADMOB_APP_OPEN_UNIT = {
 
 /** Reklam bu sürede yüklenmezse o girişte gösterilmez (kullanıcıyı bekletmez) */
 export const AD_LOAD_TIMEOUT_MS = 7000;
-/** Bundan kısa arka plan (ör. izin penceresi, bildirim perdesi) "giriş" sayılmaz */
-export const MIN_AWAY_MS = 2000;
 /** Yüklenmiş açılış reklamı bu süreden sonra bayatlar (Google: 4 saat) */
 export const AD_MAX_AGE_MS = 4 * 60 * 60 * 1000;
 
@@ -39,11 +37,6 @@ export function onHomeVisible(l: (v: boolean) => void): () => void {
   return () => {
     listeners.delete(l);
   };
-}
-
-/** Arka plandan dönüş bir "giriş" mi? */
-export function isNewEntry(awayMs: number): boolean {
-  return awayMs >= MIN_AWAY_MS;
 }
 
 /** Şu an reklam gösterilebilir mi? (yalnızca ana sayfada, başka reklam açıkken değil) */

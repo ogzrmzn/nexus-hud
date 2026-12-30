@@ -1,10 +1,10 @@
 import { useEffect } from 'react';
-import { AppState, Platform } from 'react-native';
+import { Platform } from 'react-native';
 import mobileAds, { AdEventType, AdsConsent, AppOpenAd, TestIds } from 'react-native-google-mobile-ads';
-import { AD_LOAD_TIMEOUT_MS, AD_MAX_AGE_MS, ADMOB_APP_OPEN_UNIT, canShowAdNow, isHomeVisible, isNewEntry, onHomeVisible } from '@/features/nexus/ads';
+import { AD_LOAD_TIMEOUT_MS, AD_MAX_AGE_MS, ADMOB_APP_OPEN_UNIT, canShowAdNow, isHomeVisible, onHomeVisible } from '@/features/nexus/ads';
 
 /**
- * Uygulamaya her girişte (açılışta ve arka plandan dönüşte) tam ekran açılış reklamı.
+ * Uygulama her açıldığında bir kez tam ekran açılış reklamı (arka plandan dönüşte gösterilmez).
  * Yalnızca ana sayfadayken gösterilir; sürüş ekranında asla. Önce Google'ın onay penceresi (KVKK/GDPR).
  */
 export function AcilisReklami() {
@@ -57,13 +57,9 @@ export function AcilisReklami() {
           loadedAt = 0;
         }),
         a.addAdEventListener(AdEventType.CLOSED, () => {
-          // Reklam kapanınca uygulama "geri dönmüş" sayılmasın; sonraki giriş için yenisini yükle
           ad = null;
           loadedAt = 0;
-          setTimeout(() => {
-            showing = false;
-            load();
-          }, 1500);
+          showing = false;
         }),
       ];
       a.load();
@@ -85,17 +81,6 @@ export function AcilisReklami() {
       entry();
     })().catch(() => {});
 
-    // Arka plandan dönüş = yeni giriş (reklamın kendisi ve kısa kesintiler sayılmaz)
-    let awaySince = 0;
-    const sub = AppState.addEventListener('change', (st) => {
-      if (st === 'background') {
-        if (!showing) awaySince = Date.now();
-      } else if (st === 'active') {
-        const away = awaySince ? Date.now() - awaySince : 0;
-        awaySince = 0;
-        if (ready && !showing && isNewEntry(away)) entry();
-      }
-    });
     // Başlatma animasyonu bitip ana sayfa görününce bekleyen reklam gösterilir
     const offHome = onHomeVisible((v) => {
       if (v) tryShow();
@@ -103,7 +88,6 @@ export function AcilisReklami() {
 
     return () => {
       cancelled = true;
-      sub.remove();
       offHome();
       unsubs.forEach((u) => u());
     };
